@@ -2,7 +2,13 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 
 const port = Number(process.env.PORT ?? 4321);
-const files = { "/": ["index.html", "text/html"], "/shop.js": ["shop.js", "text/javascript"] };
+const files = {
+  "/": ["index.html", "text/html; charset=utf-8"],
+  "/shop.js": ["shop.js", "text/javascript; charset=utf-8"],
+  "/shop.css": ["shop.css", "text/css; charset=utf-8"],
+  "/schibsted-grotesk.woff2": ["schibsted-grotesk.woff2", "font/woff2"]
+};
+for (const name of ["hero", "ember", "fern", "tide"]) files[`/photos/${name}.jpg`] = [`photos/${name}.jpg`, "image/jpeg"];
 
 const server = createServer(async (req, res) => {
   const { pathname } = new URL(req.url, "http://localhost");
@@ -15,6 +21,6 @@ const server = createServer(async (req, res) => {
   }
   const file = files[pathname];
   if (!file) { res.writeHead(404); return res.end("Not found"); }
-  res.writeHead(200, { "content-type": `${file[1]}; charset=utf-8` });
+  res.writeHead(200, { "content-type": file[1] });
   res.end(await readFile(new URL(file[0], import.meta.url)));
 }).listen(port, "127.0.0.1", () => console.log(`Broken shop: http://localhost:${server.address().port}`));

@@ -87,6 +87,6 @@ The goblin is a pixel map in `extension/src/goblin-art.js`. The extension draws 
 
 ## Credits and license
 
-Made by [notsag](https://github.com/notsagxyz). [MIT](LICENSE) licensed. The fonts are [Jersey 10](https://github.com/scfried/soft-type-jersey) and Atkinson Hyperlegible, both under the SIL Open Font License.
+Made by [notsag](https://github.com/notsagxyz). [MIT](LICENSE) licensed. The fonts are [Jersey 10](https://github.com/scfried/soft-type-jersey), Atkinson Hyperlegible and Schibsted Grotesk, all under the SIL Open Font License.
 
 If he saved you some time, you can [support me on Ko-fi](https://ko-fi.com/notsag) ♥

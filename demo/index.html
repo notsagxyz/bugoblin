@@ -1,32 +1,60 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Slow Mornings Mugs</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#1d2b45;font:16px/1.5 system-ui,sans-serif}
-main,nav{max-width:1000px;margin:auto;padding:0 24px}nav{display:flex;justify-content:space-between;align-items:center;padding-block:20px}
-nav strong{font-size:20px}h1{font-size:46px;line-height:1.05;letter-spacing:-.03em;margin:28px 0 8px;max-width:14ch}
-.promo{width:640px;background:#1d2b45;color:#fff;border-radius:10px;padding:12px 18px;margin:20px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px;margin:14px 0 30px}
-.card{background:#fff;border-radius:14px;padding:18px}.mug{height:120px;border-radius:10px;margin-bottom:12px;display:grid;place-items:center}
-.mug i{width:54px;height:58px;border-radius:4px 4px 16px 16px;background:var(--c);position:relative}.mug i:after{content:"";position:absolute;right:-20px;top:10px;width:16px;height:24px;border:6px solid var(--c);border-left:0;border-radius:0 14px 14px 0}
-.mug img{width:100%;height:100%}
-button,input,textarea{font:inherit;border-radius:8px;padding:9px 13px;border:1px solid #b7c3d6;background:#fff;color:inherit}button{background:#2f5bea;color:#fff;border-color:#2f5bea;font-weight:600;cursor:pointer}
-form,.line{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.review{white-space:nowrap;margin:6px 0}h2{margin:0 0 6px}footer{padding:40px 0}
-</style></head><body>
-<nav><strong>Slow Mornings</strong><button id="sort">Sort by price</button></nav>
-<main><h1>Mugs for people who are not awake yet</h1>
-<div class="promo">Free shipping this week on every order over $40</div>
-<div class="grid">
-<div class="card"><div class="mug" style="background:#ffe3d3;--c:#ee6c3a"><i></i></div><h2>Ember</h2><p>$18</p><button data-add="18">Add Ember</button></div>
-<div class="card"><div class="mug" style="background:#d9ecdf;--c:#3c8d5a"><i></i></div><h2>Fern</h2><p>$22</p><button data-add="22">Add Fern</button></div>
-<div class="card"><div class="mug" style="background:#dfe5fb"><img src="/mugs/tide.png" alt="Tide mug"></div><h2>Tide</h2><p>$20</p><button data-add="20">Add Tide</button></div>
-</div>
-<div class="grid">
-<section class="card"><h2>Your cart</h2><p id="total">Total: $0</p>
-<div class="line"><input id="qty" type="number" value="1" aria-label="Gift boxes"><button id="wrap">Add gift boxes</button></div>
-<div class="line"><input id="coupon" placeholder="Coupon code"><button id="apply">Apply coupon</button></div>
-<button id="buy">Place order</button></section>
-<section class="card"><h2>Reviews</h2><div id="reviews"><p class="review">Best mug I own. Mia</p></div>
-<form id="review"><input id="text" placeholder="Write a review"><button>Post review</button></form></section>
-</div>
-<footer><h2>Mug news, once a month</h2><form id="news" novalidate><input type="email" placeholder="Your email"><button>Subscribe</button></form></footer>
-</main><script src="/shop.js"></script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Slow Mornings, handmade mugs</title>
+<link rel="stylesheet" href="/shop.css">
+</head>
+<body>
+<p class="promo">Free shipping on orders over $40. Next kiln opens Friday at 9.</p>
+<header>
+  <a class="logo" href="/" data-bugoblin-ignore>Slow Mornings</a>
+  <nav data-bugoblin-ignore><a href="#mugs">Mugs</a><a href="#reviews">Reviews</a><a href="#news">Letters</a></nav>
+  <p class="bag">Bag <b id="count">0</b></p>
+</header>
+
+<section class="hero">
+  <div>
+    <h1>Mugs for people who are not awake yet</h1>
+    <p>Thrown by hand and glazed in small batches. Wide enough to hold with both hands, heavy enough to stay where you left it.</p>
+  </div>
+  <img src="/photos/hero.jpg" alt="Three glazed mugs of coffee in the morning sun">
+</section>
+
+<section id="mugs">
+  <div class="head"><h2>Out of the kiln this week</h2><button id="sort" class="plain">Sort by price</button></div>
+  <ul class="mugs" id="list">
+    <li data-price="28"><img src="/photos/ember.jpg" alt="Orange mug with a bare clay base"><div><h3>Ember</h3><p>Straight sides, bare clay foot. 12 oz.</p><p class="price">$28</p><button data-add="Ember">Add Ember</button></div></li>
+    <li data-price="34"><img src="/photos/fern.jpg" alt="Round green mug"><div><h3>Fern</h3><p>Round belly that keeps the heat in. 14 oz.</p><p class="price">$34</p><button data-add="Fern">Add Fern</button></div></li>
+    <li data-price="31"><img src="/photos/tide.jpg" alt="Wide blue cup"><div><h3>Tide</h3><p>Low and wide, made for foam. 10 oz.</p><p class="price">$31</p><button data-add="Tide">Add Tide</button></div></li>
+  </ul>
+</section>
+
+<section class="split">
+  <div class="order">
+    <h2>Your bag</h2>
+    <ul id="lines"><li class="none">Nothing in here yet.</li></ul>
+    <div class="line"><input id="qty" type="number" value="1" aria-label="Gift boxes"><button id="wrap" class="plain">Add gift boxes</button></div>
+    <div class="line"><input id="coupon" placeholder="Coupon code"><button id="apply" class="plain">Apply coupon</button></div>
+    <p class="total">Total <b id="total">$0.00</b></p>
+    <button id="buy">Place order</button>
+  </div>
+  <div id="reviews">
+    <h2>What people say</h2>
+    <p class="score"><b>4.8</b> from 212 reviews</p>
+    <div id="posts">
+      <article class="review"><h3>Mia R. <span>Ember</span></h3><p>Survived two moves and one toddler. The handle fits my whole hand.</p></article>
+      <article class="review"><h3>Tom&aacute;s L. <span>Tide</span></h3><p>Bought one, came back for three more. The blue is deeper in person.</p></article>
+    </div>
+    <form id="review" class="line"><input id="text" placeholder="Write a review"><button>Post review</button></form>
+  </div>
+</section>
+
+<footer id="news">
+  <div><h2>One letter a month</h2><p>When the kiln opens, what came out of it, and what cracked.</p><img src="/photos/stamp.png" alt=""></div>
+  <form class="line" novalidate><input type="email" placeholder="Your email"><button>Subscribe</button></form>
+</footer>
+<script src="/shop.js"></script>
+</body>
+</html>

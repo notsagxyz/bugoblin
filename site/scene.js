@@ -8,7 +8,7 @@ const CELL = 0.5, W = 28, D = 22, FLOOR = -1.1;
 
 const TARGETS = [
   { id: "sort", x: 9.25, z: -7.2, w: 7.5, d: 2, h: 1, color: BLUE, text: "Sort by price", ink: "#fff", kind: "Page froze", message: "The page froze for 700 ms" },
-  { id: "promo", x: 2, z: -4, w: 28, d: 2, h: 0.5, color: INK, text: "Free shipping this week on every order over $40", ink: "#fff", kind: "Sideways scroll", message: "div.promo is wider than the screen" },
+  { id: "promo", x: 0.25, z: -4, w: 25.5, d: 2, h: 0.5, color: INK, text: "Free shipping on orders over $40", ink: "#fff", kind: "Sideways scroll", message: "div.promo is wider than the screen" },
   { id: "mug", x: -7.5, z: 2.4, w: 7, d: 5, h: 5, color: MUG, kind: "Broken file", message: "img failed to load: /mugs/ember.png" },
   { id: "coupon", x: 2.25, z: 0.1, w: 8.5, d: 2, h: 0.5, color: FIELD, text: "Coupon code", ink: "#5b4a68", left: true, kind: "Uncaught error", message: "Cannot read properties of undefined (reading 'percent')" },
   { id: "order", x: 10, z: 0.1, w: 6, d: 2, h: 1, color: BLUE, text: "Place order", ink: "#fff", kind: "Double submit", message: "POST /api/orders was sent twice" },
@@ -86,11 +86,11 @@ export async function createScene(stage, { order, spot, onBug, onRebuilt, onBusy
       ["#c9bcd9", "#c9bcd9", "#c9bcd9"].forEach((c, i) => { g.fillStyle = c; g.fillRect(-13 + i * 1.1, -10.1, 0.7, 0.7); });
       g.fillStyle = "#fff"; g.fillRect(-9, -10.35, 15, 1.2);
       g.fillStyle = INK; g.textBaseline = "middle";
-      g.font = '0.85px "Atkinson Hyperlegible"'; g.fillText("localhost:3000", -8.5, -9.72);
+      g.font = '0.85px "Atkinson Hyperlegible"'; g.fillText("slowmorningsmugs.com", -8.5, -9.72);
       g.font = '2.3px "Jersey 10"'; g.fillText("Slow Mornings", -12.6, -7.1);
       g.fillStyle = "#ffe0d3"; g.fillRect(-12.6, -1.2, 10.4, 7.2);
-      g.fillStyle = INK; g.font = '1.7px "Jersey 10"'; g.fillText("Ember mug, $18", -12.6, 7.1);
-      g.fillText("Mug news, once a month", -12.6, 9.1);
+      g.fillStyle = INK; g.font = '1.7px "Jersey 10"'; g.fillText("Ember mug, $28", -12.6, 7.1);
+      g.fillText("One letter a month", -12.6, 9.1);
     })
   }));
   print.rotation.x = -Math.PI / 2;
