@@ -1,79 +1,92 @@
-<p align="center"><img src="extension/icons/128.png" width="128" alt="A green pixel art goblin with antennae and fangs"></p>
+<p align="center"><a href="https://notsagxyz.github.io/bugoblin/"><img src="docs/banner.png" width="100%" alt="Bugoblin: a voxel goblin with a hammer standing on a toy web shop, with a button smashed to pieces in front of him"></a></p>
 
-<h1 align="center">Bugoblin</h1>
+<p align="center">
+  <a href="https://notsagxyz.github.io/bugoblin/"><img src="https://img.shields.io/badge/website-play_with_him-f6a6c1?style=flat-square&labelColor=2c1338" alt="Website"></a>
+  <img src="https://img.shields.io/badge/Chrome-116%2B-3a4fe0?style=flat-square&labelColor=2c1338" alt="Chrome 116 or newer">
+  <img src="https://img.shields.io/badge/runs_on-localhost_only-6fbf44?style=flat-square&labelColor=2c1338" alt="Runs on localhost only">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ff6b35?style=flat-square&labelColor=2c1338" alt="MIT license"></a>
+  <a href="https://ko-fi.com/notsag"><img src="https://img.shields.io/badge/Ko--fi-support-f6a6c1?style=flat-square&labelColor=2c1338" alt="Support on Ko-fi"></a>
+</p>
 
-<p align="center"><strong>Let a goblin break your website before your users do.</strong></p>
+**Bugoblin** is a Chrome extension that lets a goblin loose on your local site. He clicks everything, types nonsense into your forms and double-clicks the buttons you hoped nobody would double-click. When the time is up you get a report with every bug he hit and what he did to cause it.
 
-Bugoblin is a Chrome extension that releases a goblin on your local site. It clicks everything, types nonsense into your forms and double-clicks your buttons. Then it hands you a report with each bug, a screenshot and the steps that led to it.
+<p align="center"><img src="docs/demo.gif" width="720" alt="The goblin hopping around a mug shop, filling in fields and pressing buttons while the bug counter goes up"></p>
 
-**[See him in action](https://notsagxyz.github.io/bugoblin/)**
+## What he finds
 
-It is free, open source and runs entirely in your browser. No account, no server, no tracking.
-
-## What it finds
-
-| Bug | Example |
+| Bug | How it shows up |
 |---|---|
-| Uncaught errors and unhandled rejections | An unknown coupon code crashes the cart |
-| Failed requests | `POST /api/subscribe` returns 500 |
-| Unescaped HTML (XSS risk) | A review is rendered as HTML |
-| Double submits | A double click places two orders |
-| Frozen pages | Sorting blocks the page for 700 ms |
-| Sideways scroll | A banner is wider than a small window |
-| Broken files and console errors | A product image returns 404 |
+| **Crashes** | Uncaught errors and promise rejections nobody handled |
+| **Failed requests** | Anything that returns 400 or higher, or never answers |
+| **Unescaped HTML** | He types a harmless `<img>` tag and checks if the page renders it |
+| **Double submits** | The same request sent twice within half a second |
+| **Frozen pages** | The page stops responding for more than 400 ms |
+| **Sideways scroll** | Something is wider than the screen, also at 500 px |
+| **Broken files** | Images, scripts and styles that fail to load |
+| **Console errors** | Whatever your code sends to `console.error` |
+
+## The report
+
+Repeated bugs are grouped. Each one has the last steps before it happened, the stack trace when there is one, and a screenshot for up to 15 of them. Copy a single bug as a GitHub issue, or take the whole report as Markdown.
+
+<p align="center"><img src="docs/report.png" width="820" alt="A Bugoblin report with the number of bugs, the steps before the first one and a screenshot"></p>
 
 ## Install
 
-1. Download or clone this repository.
+It is not on the Chrome Web Store yet, so you load it by hand:
+
+1. [Download the project](https://github.com/notsagxyz/bugoblin/archive/refs/heads/main.zip) and unzip it, or clone it.
 2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and choose the `extension` folder.
+3. Click **Load unpacked** and pick the `extension` folder.
 
 ## Use
 
+<img src="docs/popup.png" width="280" align="right" alt="The popup, with 15, 30 and 60 second runs and a button to release the goblin">
+
 1. Open your site on `localhost`.
-2. Click the Bugoblin icon and choose **Release the goblin**.
-3. Watch. Press **Esc** or **Stop** to end early.
-4. Copy any bug as a GitHub issue from the report.
+2. Click the Bugoblin icon and pick 15, 30 or 60 seconds.
+3. Press **Release the goblin** and watch.
 
-No broken site at hand? Run `npm run demo` (Node.js required) and open http://localhost:4321, a mug shop with bugs planted on purpose.
+The report opens when he is done. **Esc** or **Stop** ends the run early.
 
-## Before you release it
+Nothing broken at hand? `npm run demo` starts the mug shop from the GIF at `http://localhost:4321`. Its bugs are there on purpose. You need Node.js for that one.
 
-- **It only runs on `localhost`, `*.localhost` and `127.0.0.1`.** This is on purpose: it submits forms for real.
-- **Your local data can change.** Use a test database.
-- **Your local app may call real services.** Use test keys for payments and email.
-- It answers "no" to every `confirm()` dialog, and does not follow links that load another page.
-- To protect part of a page, add `data-bugoblin-ignore` to it.
+<br clear="right">
 
-## Limits
+## Before you let him in
 
-The goblin acts at random, so two runs can find different bugs, and a clean report does not prove a site is bug free. It does not look inside iframes or shadow DOM yet.
+He submits forms for real, which is why he refuses to work outside `localhost`, `*.localhost` and `127.0.0.1`.
+
+| | |
+|---|---|
+| **Your data** | It can change. Use a test database. |
+| **Outside services** | Your app may still call them. Use test keys for payments and email. |
+| **Confirm dialogs** | He always answers no. |
+| **Links** | He clicks them, but does not follow the ones that load another page. |
+| **Off limits** | Add `data-bugoblin-ignore` to anything he should not touch. |
+| **Privacy** | Reports stay in your browser. No account, no server, no tracking. |
+
+He picks what to do at random, so two runs can find different things, and an empty report does not mean there are no bugs. He can't see inside iframes or shadow DOM yet.
 
 ## Development
 
-There is no build step. Edit `extension/` and reload it in `chrome://extensions`.
+The extension is plain JavaScript with no build step. Edit `extension/`, then reload it in `chrome://extensions`.
 
-```bash
-npm install
-npm test                  # unit tests
-npm run test:e2e          # releases the goblin on the demo shop in Chrome
-npm run test:navigation   # reloads, Stop and safety limits
-npm run test:site         # scrolls the website on desktop and phone
-```
+| Command | What it does |
+|---|---|
+| `npm run demo` | Starts the broken mug shop |
+| `npm run site` | Runs the website locally |
+| `npm test` | Unit tests |
+| `npm run test:e2e` | Releases the goblin on the shop and checks what he finds |
+| `npm run test:navigation` | Checks reloads, Stop and the localhost limit |
+| `npm run test:site` | Scrolls through the website on desktop and phone sizes |
 
-### Website
+Run `npm install` first. The browser tests use your installed Chrome.
 
-The landing page lives in `site/`. Its Three.js goblin is built from the same pixel map as the extension's sprite, in `extension/src/goblin-art.js`.
+The goblin is a pixel map in `extension/src/goblin-art.js`. The extension draws it flat and the website turns the same map into voxels with Three.js.
 
-```bash
-npm run site         # local preview
-npm run site:build   # static files in dist/
-```
+## Credits and license
 
-## Support
+Made by [notsag](https://github.com/notsagxyz). [MIT](LICENSE) licensed.
 
-Bugoblin is free. If he saved you some time, you can [support me on Ko-fi](https://ko-fi.com/notsag).
-
-## License
-
-[MIT](LICENSE)
+If he saved you some time, you can [support me on Ko-fi](https://ko-fi.com/notsag).
