@@ -1,0 +1,10 @@
+:root{--ink:#2c1338;--back:#f3eef8;--card:#fff;--leaf:#8fd163;--ember:#b3261e;--dim:#5b4a68;--line:#cfc2dc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--back);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+h1,h2,p{margin:0}
+h1,h2{line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+button{font:700 15px/1.2 system-ui,sans-serif;color:var(--ink);background:none;border:2px solid var(--ink);border-radius:8px;padding:9px 14px;cursor:pointer}
+button:hover:not(:disabled){background:var(--ink);color:var(--card)}
+button.main{background:var(--leaf)}button.main:hover:not(:disabled){background:var(--ink);color:var(--card)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--ember);outline-offset:2px}

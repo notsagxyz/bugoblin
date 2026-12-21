@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Bugoblin report</title>
+<link rel="stylesheet" href="ui.css"><style>
+main{max-width:1040px;margin:0 auto;padding:40px 24px 80px}
+header{display:grid;grid-template-columns:138px 1fr;gap:24px;align-items:center;margin-bottom:36px}
+h1{font-size:clamp(30px,5vw,46px)}#meta{color:var(--dim);margin:8px 0 16px;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+article{background:var(--card);border-radius:12px;padding:24px;margin-bottom:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:28px}
+article.bare{grid-template-columns:minmax(0,1fr)}
+h2{font-size:20px;overflow-wrap:anywhere;margin:4px 0 8px}
+.kind{font-weight:700;color:var(--dim)}.high .kind{color:var(--ember)}
+h3{font-size:15px;margin:18px 0 4px}ol{margin:0;padding-left:22px;overflow-wrap:anywhere}
+li:last-child{font-weight:700}
+pre{background:var(--ink);color:#f3eef8;border-radius:8px;padding:12px;font-size:12.5px;overflow:auto;max-height:180px}
+summary{cursor:pointer;font-weight:600;margin-top:16px}article button{margin-top:18px}
+img{width:100%;border-radius:8px;border:1px solid var(--line);display:block}
+footer{margin-top:32px;color:var(--dim)}footer a{color:var(--ink);font-weight:600}
+@media(max-width:760px){article,header{grid-template-columns:minmax(0,1fr)}#art{width:115px}}
+</style></head><body><main><header><div id="art"></div><div><h1 id="title">Loading</h1><p id="meta"></p>
+<div class="row"><button id="copy" class="main">Copy all as Markdown</button><button id="save">Download .md</button></div></div></header>
+<section id="bugs"></section>
+<footer>Bugoblin is free and open source. If he saved you some time, you can <a href="https://ko-fi.com/notsag" target="_blank" rel="noopener">support me on Ko-fi</a>.</footer></main>
+<script src="goblin-art.js"></script><script type="module" src="report.js"></script></body></html>

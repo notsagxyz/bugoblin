@@ -1,0 +1,57 @@
+import { KINDS, bugToMarkdown, runToMarkdown } from "./bugs.js";
+
+const $ = (id) => document.getElementById(id);
+$("art").innerHTML = BUGOBLIN_SVG;
+const { lastRun: run } = await chrome.storage.local.get("lastRun");
+
+// textContent only, bug text comes from the tested page
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter(Boolean));
+  return node;
+}
+function copyButton(button, text) {
+  const idle = button.textContent;
+  button.onclick = async () => {
+    await navigator.clipboard.writeText(text());
+    button.textContent = "Copied";
+    setTimeout(() => { button.textContent = idle; }, 1500);
+  };
+  return button;
+}
+
+if (!run) {
+  $("title").textContent = "No runs yet";
+  $("meta").textContent = "Open your site on localhost and release the goblin from the toolbar.";
+  document.querySelector(".row").hidden = true;
+} else {
+  const n = run.bugs.length;
+  const secs = Math.round(run.elapsed);
+  $("title").textContent = n ? `${n} ${n === 1 ? "bug" : "bugs"} in ${secs} seconds` : "The goblin found nothing";
+  document.title = `${n} bugs | Bugoblin`;
+  const early = { "left localhost": "The page left localhost, so the run ended early. ", "tab closed": "The tab was closed, so the run ended early. ", stopped: "You stopped this run early. " }[run.reason] ?? "";
+  $("meta").textContent = `${early}${run.stepCount} actions on ${run.url}. Seed ${run.seed}.${n ? "" : " That is a good sign, not a guarantee. Try a longer run."}`;
+  copyButton($("copy"), () => runToMarkdown(run));
+  $("save").onclick = () => {
+    const url = URL.createObjectURL(new Blob([runToMarkdown(run)], { type: "text/markdown" }));
+    el("a", { href: url, download: "bugoblin-report.md" }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const rank = { high: 0, medium: 1, low: 2 };
+  run.bugs.sort((a, b) => rank[KINDS[a.kind].severity] - rank[KINDS[b.kind].severity]);
+  for (const bug of run.bugs) {
+    const kind = KINDS[bug.kind];
+    const steps = bug.steps.length ? bug.steps : ["Open the page"];
+    $("bugs").append(el("article", { className: `${kind.severity} ${bug.shot ? "" : "bare"}` },
+      el("div", {},
+        el("div", { className: "kind", textContent: `${kind.label}, ${kind.severity} severity${bug.count > 1 ? `, seen ${bug.count} times` : ""}` }),
+        el("h2", { textContent: bug.message }),
+        el("p", { textContent: kind.why }),
+        el("h3", { textContent: "What the goblin did right before" }),
+        el("ol", {}, ...steps.map((s) => el("li", { textContent: s }))),
+        bug.detail && el("details", {}, el("summary", { textContent: "Technical details" }), el("pre", { textContent: bug.detail })),
+        copyButton(el("button", { textContent: "Copy as GitHub issue" }), () => bugToMarkdown(bug, run))),
+      bug.shot && el("div", {}, el("img", { src: bug.shot, alt: `Page when this bug was found: ${kind.label}` }))));
+  }
+}

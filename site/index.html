@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Bugoblin: let a goblin break your website first</title>
+<meta name="description" content="A free, open source Chrome extension that lets a goblin loose on your localhost and reports every bug he hits.">
+<meta name="theme-color" content="#f6a6c1">
+<link rel="icon" href="./icon.png">
+</head>
+<body>
+<div class="show">
+<div id="stage" role="img" aria-label="A green voxel goblin with a hammer standing on a toy model of a web shop"></div>
+<header class="hero">
+  <div class="pitch">
+    <h1>Your site looks fine. He&nbsp;disagrees.</h1>
+    <p>Bugoblin is a Chrome extension that lets a goblin loose on your localhost. He clicks everything, types nonsense and hands you a report of every bug he hits.</p>
+    <div class="spot"></div>
+    <div class="actions">
+      <a class="button" href="https://github.com/notsagxyz/bugoblin">Get it on GitHub</a>
+      <button class="button quiet" id="play" type="button" hidden>Release the goblin</button>
+    </div>
+    <div id="status" role="status"><strong id="tally">0 bugs found</strong><span id="latest">Pick any part of the little shop and he will break it.</span></div>
+  </div>
+</header>
+<section class="finds" aria-labelledby="finds-title">
+  <h2 id="finds-title">Seven things he is good at breaking</h2>
+  <article class="step" data-breaks="sort"><div class="card"><h3>Frozen pages</h3><p>Sorting this shop blocks the page for 700 ms. Every click in between is lost.</p></div></article>
+  <article class="step" data-breaks="promo"><div class="card"><h3>Sideways scroll</h3><p>One banner is wider than the screen, so the whole page slides around on a phone.</p></div></article>
+  <article class="step" data-breaks="mug"><div class="card"><h3>Broken files</h3><p>An image, script or stylesheet that never loads. He checks them all.</p></div></article>
+  <article class="step" data-breaks="coupon"><div class="card"><h3>Crashes</h3><p>He types a coupon that does not exist and the cart throws an error nobody handled.</p></div></article>
+  <article class="step" data-breaks="order"><div class="card"><h3>Double submits</h3><p>Two quick clicks, two orders, one angry customer.</p></div></article>
+  <article class="step" data-breaks="review"><div class="card"><h3>Unescaped HTML</h3><p>He posts a review with a tag in it and the page renders it. That is how XSS starts.</p></div></article>
+  <article class="step" data-breaks="news"><div class="card"><h3>Failed requests</h3><p>The newsletter returns a 500 and the page says nothing about it.</p></div></article>
+</section>
+</div>
+
+<main>
+  <section class="report">
+    <div class="about">
+      <h2>Thirty seconds later, you have a list</h2>
+      <p>Each bug comes with what he did right before it, a screenshot and the stack trace. Copy it as a GitHub issue and go fix it.</p>
+      <p>This one is from a real run on the broken shop that ships with the project.</p>
+    </div>
+    <div class="receipt">
+      <div class="paper">
+        <p class="shop">Slow Mornings</p>
+        <p>One visit from Bugoblin</p>
+        <ul>
+        <li><h3>Unescaped HTML</h3><p>Typed text was inserted into the page as HTML</p>
+          <p>Right before it, he did this:</p>
+          <ol><li>Double-click "Subscribe"</li><li>Type "&lt;img src="bugoblin-xss"&gt;" into "Write a review"</li><li>Click "Post review"</li></ol></li>
+        <li><h3>Uncaught error</h3><span>seen 6 times</span><p>TypeError: Cannot read properties of undefined (reading 'percent')</p></li>
+        <li><h3>Uncaught error</h3><span>seen 4 times</span><p>RangeError: Invalid array length</p></li>
+        <li><h3>Failed request</h3><span>seen 5 times</span><p>POST /api/subscribe returned 500</p></li>
+        <li><h3>Double submit</h3><span>seen 2 times</span><p>POST /api/subscribe was sent twice in under half a second</p></li>
+        <li><h3>Unhandled rejection</h3><span>seen 5 times</span><p>Subscription failed</p></li>
+        <li><h3>Page froze</h3><span>seen 4 times</span><p>The page froze for 700 ms</p></li>
+        <li><h3>Sideways scroll</h3><p>div.promo is wider than the screen</p></li>
+        <li><h3>Broken file</h3><p>img failed to load: /mugs/tide.png</p></li>
+        </ul>
+        <p class="total"><span>Total</span><span>9 bugs</span></p>
+        <p>44 actions in 31 seconds</p>
+      </div>
+      <div class="roll"></div>
+      <div class="roller"></div>
+    </div>
+  </section>
+
+  <section class="leash">
+    <h2>He only works on localhost</h2>
+    <div>
+      <p>He submits forms for real, so he refuses to run anywhere else. He answers “no” when a page asks to confirm something. Nothing leaves your browser: there is no account, no server and no tracking.</p>
+      <p>Your local test data can still change, and your app may call real services. Use a test database and test keys.</p>
+    </div>
+  </section>
+
+  <section class="install">
+    <h2>Let him in</h2>
+    <ol>
+      <li>Download the project from <a href="https://github.com/notsagxyz/bugoblin">GitHub</a>.</li>
+      <li>Open <code>chrome://extensions</code> and turn on Developer mode.</li>
+      <li>Choose “Load unpacked” and pick the <code>extension</code> folder.</li>
+      <li>Open your site on localhost and release the goblin.</li>
+    </ol>
+  </section>
+</main>
+<footer>
+  <div>
+    <p>Bugoblin is free and open source under the MIT license.</p>
+    <p>Made in Argentina by <a href="https://github.com/notsagxyz">notsag</a>.</p>
+  </div>
+  <a class="button quiet" href="https://ko-fi.com/notsag">Support me on Ko-fi</a>
+</footer>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
