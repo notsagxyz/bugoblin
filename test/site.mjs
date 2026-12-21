@@ -9,7 +9,7 @@ const phone = name !== "desktop";
 const out = `test/output/site-${name}`;
 await mkdir(out, { recursive: true });
 const server = await preview({ preview: { port: 0, host: "127.0.0.1" } });
-const browser = await launch({ args: ["--enable-gpu", "--ignore-gpu-blocklist"] });
+const browser = await launch({ ignoreDefaultArgs: ["--hide-scrollbars", "--mute-audio"], args: ["--enable-gpu", "--ignore-gpu-blocklist"] });
 const timer = setTimeout(() => { console.error("Timed out"); browser.process().kill(); process.exit(1); }, 55000);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let ok = false;
@@ -34,6 +34,13 @@ try {
   await page.waitForFunction(() => /1 bug/.test(document.querySelector("#tally").textContent), { timeout: 8000 });
   await wait(900);
   await page.screenshot({ path: `${out}/0-hero.png` });
+  const soundIs = (text) => page.waitForFunction((t) => document.querySelector("#sound").textContent === t, { timeout: 3000 }, text);
+  await soundIs("Sound off");
+  await page.click("#sound"); await soundIs("Sound on");
+  await page.screenshot({ path: `${out}/0-sound.png` });
+  await page.click("#sound"); await soundIs("Sound off");
+  assert.equal(await page.evaluate(() => localStorage.getItem("bugoblin-sound")), "off");
+  console.log("ok sound starts off and the button switches it");
   for (const i of [0, 1, 2, 3]) {
     await toCard(i);
     await expectBroken(i + 1, `card ${i + 1} breaks ${order[i]}`);
@@ -46,6 +53,11 @@ try {
     assert.equal(await page.$$eval(".card", (c) => c.filter((e) => getComputedStyle(e).opacity > 0.5).length), 1, "one card at a time");
     console.log("ok one card at a time, in the lower half");
   }
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector("#stage").scene, { timeout: 10000 });
+  assert.deepEqual(await page.evaluate(() => [Math.round(scrollY), document.querySelector("#stage").scene.broken().length]), [0, 0], "a reload starts from the top, unbroken");
+  console.log("ok a reload starts from the top");
+  await toCard(3); await expectBroken(4, "the story plays again after a reload");
   await toCard(1); await expectBroken(2, "scrolling up rebuilds");
   await toCard(6); await expectBroken(7, "a jump to the end catches up");
   await wait(500);
@@ -71,9 +83,25 @@ try {
   }
   assert.ok(unrolled[0] < 0.2 && unrolled[1] > 0.3 && unrolled[1] < 0.6 && unrolled[2] === 1, `receipt unrolls: ${unrolled}`);
   console.log("ok the receipt unrolls while scrolling");
+  const mute = () => page.$eval("#sound", (b) => getComputedStyle(b).display !== "none");
+  assert.equal(await mute(), false, "no sound button past the shop while it is off");
+  await page.evaluate(() => scrollTo(0, 0)); await wait(400);
+  await page.click("#sound"); await soundIs("Sound on");
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); await wait(400);
+  assert.equal(await mute(), true, "sound can be muted at the end of the page");
+  await soundIs("Sound on");
+  await page.click("#sound"); await soundIs("Sound off");
+  console.log("ok music follows down the page and can be muted there");
   await page.evaluate(() => scrollTo(0, 0));
   await expectBroken(0, "back at the top the shop is whole");
   if (name === "desktop") {
+    assert.equal(await page.$eval("#stage canvas", (c) => c.getBoundingClientRect().right === innerWidth), true, "the scene reaches the edge of the window");
+    const thumb = await page.$eval(".scrollbar div", (t) => { const r = t.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await page.mouse.move(thumb.x, thumb.y); await page.mouse.down();
+    await page.mouse.move(thumb.x, thumb.y + 300, { steps: 5 }); await page.mouse.up();
+    assert.ok(await page.evaluate(() => scrollY > innerHeight), "dragging the scrollbar scrolls");
+    await page.evaluate(() => scrollTo(0, 0)); await wait(300);
+    console.log("ok the scrollbar floats and drags");
     const y = await page.evaluate(() => scrollY);
     await page.mouse.move(300, 450); await page.mouse.wheel({ deltaY: 600 });
     const seen = new Set();

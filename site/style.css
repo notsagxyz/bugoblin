@@ -13,11 +13,23 @@ p { margin: 0; max-width: 58ch; }
 a { color: inherit; text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
 
+.own-scrollbar { scrollbar-width: none; }
+.scrollbar { position: fixed; inset: 0 0 0 auto; z-index: 5; width: 15px; }
+.scrollbar div { width: 13px; margin-left: 1px; background: var(--plum); }
+.scrollbar.over-footer div { background: var(--pink); }
+
 .show { position: relative; background: var(--pink); padding-bottom: 100svh; }
 #stage { position: sticky; top: 0; height: 100svh; margin-bottom: -100svh; overflow: hidden; }
 #stage canvas { display: block; touch-action: pan-y; }
 #stage.flat { padding: 15svh 6vw 15svh 50vw; }
 #stage.flat svg { width: 100%; height: 100%; }
+#sound { position: fixed; top: 20px; right: 28px; z-index: 3; display: flex; align-items: center; gap: 10px; width: 9.4rem; min-width: 0; height: 48px; padding: 0 16px; }
+#sound[hidden], #sound.away { display: none; }
+#sound.small { width: 48px; padding: 0; justify-content: center; }
+#sound.small span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#sound svg { width: 26px; height: 18px; flex: none; fill: currentColor; }
+#sound.on .cross, #sound:not(.on) .waves { display: none; }
+@media (hover: none) { #sound:not(:focus-visible) { color: var(--plum); background: #fff; } }
 .hero, .finds { position: relative; pointer-events: none; }
 .hero > *, .finds > h2, .card { pointer-events: auto; }
 .hero { min-height: max(100svh, 640px); display: flex; align-items: center; }
@@ -46,7 +58,7 @@ h3 { font-size: clamp(2.8rem, 4.6vw, 4.6rem); line-height: 0.88; }
 #tally { font-size: 2.4rem; line-height: 1; }
 #latest { max-width: 36ch; overflow-wrap: anywhere; }
 
-main { position: relative; margin-top: -100svh; }
+main { position: relative; z-index: 1; margin-top: -100svh; }
 main > section { padding: clamp(72px, 10vw, 140px) var(--pad); }
 .report { position: relative; background: var(--blue); color: #fff; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 5vw, 80px); align-items: start; }
 .report::before { content: ""; position: absolute; inset: auto 0 calc(100% - 1px); height: 96px; background: url("/edge.svg") repeat-x bottom left / 960px 96px; }
@@ -83,6 +95,9 @@ footer .button { text-align: center; }
 @keyframes beat { 0%, 40% { transform: scale(1.3); } 20%, 60% { transform: none; } }
 
 @media (max-width: 860px) {
+  #sound { top: 12px; right: 12px; width: 48px; padding: 0; justify-content: center; }
+  .own-scrollbar #sound { right: 28px; }
+  #sound span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .hero { height: 100svh; min-height: 560px; display: block; }
   .pitch { height: 100%; width: auto; margin: 0; padding: 28px 20px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
   .pitch > :not(.spot) { pointer-events: auto; }

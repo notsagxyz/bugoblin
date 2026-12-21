@@ -51,7 +51,7 @@ function slabCells(t) {
   return cells;
 }
 
-export async function createScene(stage, { order, spot, onBug, onRebuilt, onBusy }) {
+export async function createScene(stage, { order, spot, onBug, onRebuilt, onBusy, onSound }) {
   await Promise.all([document.fonts.load('80px "Jersey 10"'), document.fonts.load('60px "Atkinson Hyperlegible"')]);
   const narrow = () => innerWidth <= 860;
   const GOBLIN = narrow() ? 0.64 : 0.54;
@@ -158,7 +158,8 @@ export async function createScene(stage, { order, spot, onBug, onRebuilt, onBusy
 
   let wobble = 0, shake = 0;
   const squashTo = (y) => goblin.squash.scale.set(1 + (1 - y) * 0.5, y, 1 + (1 - y) * 0.5);
-  const land = () => { wobble = 1; return tween(0.16, (t) => squashTo(1 - Math.sin(t * Math.PI) * 0.22)); };
+  const hear = (name, x, detail) => onSound(name, { pan: clamp(x / 20, -0.6, 0.6), ...detail });
+  const land = (force = 0.7) => { wobble = 1; hear("land", goblin.root.position.x, { force }); return tween(0.16, (t) => squashTo(1 - Math.sin(t * Math.PI) * 0.22)); };
 
   async function hopTo(x, z) {
     const from = goblin.root.position.clone();
@@ -178,6 +179,7 @@ export async function createScene(stage, { order, spot, onBug, onRebuilt, onBusy
         goblin.legR.rotation.x = -Math.sin(t * Math.PI) * 0.7;
         squashTo(1 + Math.sin(t * Math.PI) * 0.1);
       }, (t) => t);
+      if (i < hops - 1) hear("step", b.x);
       if (i < hops - 1) await tween(0.05, (t) => squashTo(1 - Math.sin(t * Math.PI) * 0.12));
     }
     await Promise.all([land(), tween(0.16, (t) => { goblin.root.rotation.y = yaw * (1 - t); })]);
@@ -228,10 +230,12 @@ export async function createScene(stage, { order, spot, onBug, onRebuilt, onBusy
     await hopTo(standX(t), t.z - (t.id === "mug" ? 7.4 : 5.9) * GOBLIN);
     if (!stillWanted()) return;
     await tween(0.24, (k) => { goblin.arm.rotation.x = -0.75 * k; goblin.torso.rotation.x = -0.16 * k; squashTo(1 + 0.08 * k); }, ease.out);
+    hear("swing", t.x);
     await tween(0.07, () => {});
     await tween(0.09, (k) => { goblin.arm.rotation.x = -0.75 + 2.75 * k; goblin.torso.rotation.x = -0.16 + 0.5 * k; squashTo(1.08 - 0.2 * k); }, ease.in);
     const p = goblin.root.position;
     burst(t, new THREE.Vector3(clamp(p.x + reach, t.x - t.w / 2, t.x + t.w / 2), t.h * 0.4, t.z));
+    hear("smash", t.x, { clay: t.id === "mug" });
     wobble = 1.6;
     shake = calm.matches ? 0 : 1;
     if (step < 0) onBug(t, targets.filter((o) => o.broken).length, targets.length);
@@ -261,7 +265,7 @@ export async function createScene(stage, { order, spot, onBug, onRebuilt, onBusy
     work();
   };
   const rebuild = () => {
-    queue.push(async () => { await Promise.all(targets.map(restore)); onRebuilt(); });
+    queue.push(async () => { hear("rebuild", 0); await Promise.all(targets.map(restore)); onRebuilt(); });
     work();
   };
 
@@ -349,6 +353,34 @@ export async function createScene(stage, { order, spot, onBug, onRebuilt, onBusy
   renderer.domElement.addEventListener("click", (e) => { const t = under(e); if (t) ask(t); });
   addEventListener("pointermove", (e) => pointer.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1));
 
+  function fall(dt, quiet = false) {
+    let any = false;
+    cells.forEach((c, i) => {
+      if (!c.moving) return;
+      any = true;
+      if ((c.delay -= dt) > 0) return;
+      c.vel.y -= 34 * dt;
+      c.pos.addScaledVector(c.vel, dt);
+      if (c.pos.x < -W / 2 - 1.5 && c.vel.x < 0) c.vel.x *= -0.3;
+      c.rot.x += c.spin.x * dt; c.rot.y += c.spin.y * dt; c.rot.z += c.spin.z * dt;
+      const ground = (Math.abs(c.pos.x) < W / 2 && Math.abs(c.pos.z) < D / 2 && c.pos.y > -0.6 ? 0 : FLOOR) + CELL / 2;
+      if (c.pos.y < ground && c.vel.y < 0) {
+        c.pos.y = ground;
+        if (c.vel.y < -4 && !quiet) hear("cube", c.pos.x, { speed: -c.vel.y, clay: c.t.id === "mug" });
+        c.vel.set(c.vel.x * 0.55, -c.vel.y * 0.32, c.vel.z * 0.55);
+        c.spin.multiplyScalar(0.45);
+        if (c.vel.length() < 0.9) {
+          c.moving = false;
+          c.rot.x = Math.round(c.rot.x / (Math.PI / 2)) * (Math.PI / 2);
+          c.rot.z = Math.round(c.rot.z / (Math.PI / 2)) * (Math.PI / 2);
+        }
+      }
+      place(i);
+    });
+    return any;
+  }
+  const settle = () => { for (let i = 0; i < 400 && fall(1 / 60, true); i++); mesh.instanceMatrix.needsUpdate = true; };
+
   let time = 0, blinkAt = 2;
   function update(dt) {
     time += dt;
@@ -365,27 +397,7 @@ export async function createScene(stage, { order, spot, onBug, onRebuilt, onBusy
       if (t.label) t.label.position.y = t.h + 0.02 + t.lift;
       dirty = true;
     }
-    cells.forEach((c, i) => {
-      if (!c.moving) return;
-      dirty = true;
-      if ((c.delay -= dt) > 0) return;
-      c.vel.y -= 34 * dt;
-      c.pos.addScaledVector(c.vel, dt);
-      if (c.pos.x < -W / 2 - 1.5 && c.vel.x < 0) c.vel.x *= -0.3;
-      c.rot.x += c.spin.x * dt; c.rot.y += c.spin.y * dt; c.rot.z += c.spin.z * dt;
-      const ground = (Math.abs(c.pos.x) < W / 2 && Math.abs(c.pos.z) < D / 2 && c.pos.y > -0.6 ? 0 : FLOOR) + CELL / 2;
-      if (c.pos.y < ground && c.vel.y < 0) {
-        c.pos.y = ground;
-        c.vel.set(c.vel.x * 0.55, -c.vel.y * 0.32, c.vel.z * 0.55);
-        c.spin.multiplyScalar(0.45);
-        if (c.vel.length() < 0.9) {
-          c.moving = false;
-          c.rot.x = Math.round(c.rot.x / (Math.PI / 2)) * (Math.PI / 2);
-          c.rot.z = Math.round(c.rot.z / (Math.PI / 2)) * (Math.PI / 2);
-        }
-      }
-      place(i);
-    });
+    if (fall(dt)) dirty = true;
     if (dirty) mesh.instanceMatrix.needsUpdate = true;
 
     wobble *= Math.exp(-dt * 4.5);
@@ -429,12 +441,12 @@ export async function createScene(stage, { order, spot, onBug, onRebuilt, onBusy
       await tween(0.5, () => {});
       await tween(0.5, (t) => { goblin.root.position.y = 26 * (1 - t); }, (t) => t * t);
       shake = 0.8;
-      await land();
+      await land(1.6);
       await tween(0.7, () => {});
     });
     work();
     ask(targets.find((t) => t.id === "order"));
   }
 
-  return { releaseAll: () => targets.filter((t) => !t.broken).sort((a, b) => a.z - b.z).forEach(ask), rebuild, setStep, broken: () => story.filter((t) => t.broken && !t.restoring).map((t) => t.id) };
+  return { releaseAll: () => targets.filter((t) => !t.broken).sort((a, b) => a.z - b.z).forEach(ask), rebuild, setStep, settle, broken: () => story.filter((t) => t.broken && !t.restoring).map((t) => t.id) };
 }

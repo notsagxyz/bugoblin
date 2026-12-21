@@ -4,6 +4,8 @@ import "@fontsource/atkinson-hyperlegible/700.css";
 import "lenis/dist/lenis.css";
 import "./style.css";
 import Lenis from "lenis";
+import { floatScrollbar } from "./scrollbar.js";
+import { createSound } from "./sound.js";
 import "../extension/src/goblin-art.js";
 
 const $ = (s) => document.querySelector(s);
@@ -12,8 +14,19 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const steps = [...document.querySelectorAll(".step")];
 let done = false;
 
+// a reload starts the show again; going back keeps the place
+if (performance.getEntriesByType("navigation")[0]?.type === "reload") {
+  history.scrollRestoration = "manual";
+  // Chrome puts the old position back on the first layout, so that has to happen before the reset
+  const top = () => { if (scrollY) scrollTo(0, 0); };
+  top();
+  addEventListener("load", top, { once: true });
+  addEventListener("pagehide", () => { history.scrollRestoration = "auto"; });
+}
+
+let lenis;
 if (!calm) {
-  new Lenis({ autoRaf: true, lerp: 0.11 });
+  lenis = new Lenis({ autoRaf: true, lerp: 0.11 });
 
   const receipt = $(".receipt"), roller = $(".roller");
   let last = -1, rest;
@@ -31,16 +44,19 @@ if (!calm) {
   addEventListener("resize", unroll);
   unroll();
 }
+floatScrollbar((top, instant) => lenis ? lenis.scrollTo(top, { immediate: instant }) : scrollTo(0, top));
 $(".roller").innerHTML = globalThis.BUGOBLIN_SVG;
 
 try {
   const { createScene } = await import("./scene.js");
+  let sound = () => {};
   const scene = await createScene(stage, {
     order: steps.map((s) => s.dataset.breaks),
     spot() {
       const gap = $(".spot").getBoundingClientRect(), hero = $(".hero").getBoundingClientRect();
       return { height: Math.max(160, gap.height), middle: gap.top - hero.top + gap.height / 2 };
     },
+    onSound: (name, detail) => sound(name, detail),
     onBug(bug, count, total) {
       tally.textContent = `${count} ${count === 1 ? "bug" : "bugs"} found`;
       latest.textContent = `${bug.kind}: ${bug.message}`;
@@ -58,6 +74,7 @@ try {
   });
   play.addEventListener("click", () => (done ? scene.rebuild() : scene.releaseAll()));
   play.hidden = false;
+  sound = createSound($("#sound"));
   stage.scene = scene;
 
   document.documentElement.classList.add("has-scene");
@@ -70,6 +87,7 @@ try {
   addEventListener("scroll", follow, { passive: true });
   addEventListener("resize", follow);
   follow();
+  scene.settle();
 } catch (error) {
   console.warn("3D scene unavailable:", error);
   stage.innerHTML = globalThis.BUGOBLIN_SVG;
