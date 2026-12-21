@@ -1,27 +1,39 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Bugoblin</title><link rel="stylesheet" href="ui.css">
 <style>
-body{width:320px;padding:18px}
-header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-#art{width:92px;height:64px;flex:none}h1{font-size:21px}
-fieldset{border:0;padding:0;margin:0 0 14px;display:flex;gap:6px}
-legend{padding:0;margin-bottom:6px;font-weight:600}
-label{flex:1;position:relative}
-label input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
-label span{display:block;text-align:center;border:2px solid var(--line);border-radius:8px;padding:6px;font-weight:600}
-input:checked+span{border-color:var(--ink);background:var(--card)}
-input:focus-visible+span{outline:3px solid var(--ember);outline-offset:2px}
-.main{width:100%;padding:12px}
-#note{margin-top:12px;font-size:13px;color:var(--dim)}#note.bad{color:var(--ember);font-weight:600}
-#last{margin-top:12px;width:100%}
+body { width: 340px; }
+.scene { position: relative; height: 176px; background: var(--pink); overflow: hidden; }
+.scene::after { content: ""; position: absolute; inset: auto 0 0; height: 20px; background: var(--plum); }
+.goblin { position: absolute; left: 14px; bottom: 20px; width: 138px; }
+.ready .goblin .bg-hammer { transform: rotate(-40deg); }
+#note { position: absolute; left: 150px; right: 14px; top: 16px; background: #fff; padding: 10px 14px 12px; font: 24px/.95 Jersey, sans-serif; }
+#note::first-line { letter-spacing: 0; }
+.tail { position: absolute; left: 142px; top: 40px; width: 12px; height: 8px; background: #fff; }
+form { padding: 18px 18px 20px; display: grid; gap: 14px; }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
+label { position: relative; }
+label input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+label span { display: block; text-align: center; background: #fff; padding: 9px 0 11px; font: 26px/1 Jersey, sans-serif; }
+label:hover span { background: #ddd3e6; }
+input:checked + span { background: var(--plum); color: #fff; }
+input:focus-visible + span { background: var(--blue); color: #fff; }
+#go { padding: 13px; font: 30px/1 Jersey, sans-serif; background: var(--green); color: var(--plum); }
+#go:hover:not(:disabled), #go:focus-visible { background: var(--blue); color: #fff; }
+#go:disabled { background: #ddd3e6; color: #8d7d99; }
+.small { font-size: 14px; color: var(--dim); }
+[hidden] { display: none !important; }
 </style></head><body>
-<header><div id="art"></div><h1>Let the goblin break it first</h1></header>
-<fieldset><legend>How long?</legend>
-<label><input type="radio" name="t" value="15"><span>15s</span></label>
-<label><input type="radio" name="t" value="30" checked><span>30s</span></label>
-<label><input type="radio" name="t" value="60"><span>60s</span></label></fieldset>
-<button id="go" class="main" disabled>Release the goblin</button>
-<p id="note" role="status"></p>
-<button id="last" hidden>Open last report</button>
+<div class="scene"><div id="art" class="goblin"></div><i class="tail"></i><p id="note" class="cut" role="status"></p></div>
+<form>
+  <fieldset id="time"><legend>How long?</legend>
+    <label><input type="radio" name="t" value="15"><span class="cut">15 s</span></label>
+    <label><input type="radio" name="t" value="30" checked><span class="cut">30 s</span></label>
+    <label><input type="radio" name="t" value="60"><span class="cut">60 s</span></label>
+  </fieldset>
+  <button id="go" type="button" disabled>Release the goblin</button>
+  <p id="warning" class="small">He submits forms for real, so your local test data may change.</p>
+  <button id="last" type="button" hidden></button>
+</form>
 <script src="goblin-art.js"></script><script type="module" src="popup.js"></script>
 </body></html>

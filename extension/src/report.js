@@ -43,15 +43,21 @@ if (!run) {
   for (const bug of run.bugs) {
     const kind = KINDS[bug.kind];
     const steps = bug.steps.length ? bug.steps : ["Open the page"];
-    $("bugs").append(el("article", { className: `${kind.severity} ${bug.shot ? "" : "bare"}` },
+    const shot = bug.shot && el("button", { className: "shot", title: "See it full size" },
+      el("img", { src: bug.shot, alt: `The page when he found it: ${kind.label}` }));
+    if (shot) shot.onclick = () => { $("zoom").firstElementChild.src = bug.shot; $("zoom").showModal(); };
+    $("bugs").append(el("article", { className: `cut ${kind.severity} ${bug.shot ? "" : "bare"}` },
       el("div", {},
-        el("div", { className: "kind", textContent: `${kind.label}, ${kind.severity} severity${bug.count > 1 ? `, seen ${bug.count} times` : ""}` }),
-        el("h2", { textContent: bug.message }),
+        el("div", { className: "level" }, el("i"), el("i"), el("i"),
+          el("span", { textContent: `${kind.severity} severity${bug.count > 1 ? `, seen ${bug.count} times` : ""}` })),
+        el("h2", { textContent: kind.label }),
+        el("p", { className: "message", textContent: bug.message }),
         el("p", { textContent: kind.why }),
-        el("h3", { textContent: "What the goblin did right before" }),
+        el("h3", { textContent: "What he did right before" }),
         el("ol", {}, ...steps.map((s) => el("li", { textContent: s }))),
         bug.detail && el("details", {}, el("summary", { textContent: "Technical details" }), el("pre", { textContent: bug.detail })),
         copyButton(el("button", { textContent: "Copy as GitHub issue" }), () => bugToMarkdown(bug, run))),
-      bug.shot && el("div", {}, el("img", { src: bug.shot, alt: `Page when this bug was found: ${kind.label}` }))));
+      shot));
   }
 }
+$("zoom").onclick = () => $("zoom").close();

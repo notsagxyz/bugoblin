@@ -29,6 +29,8 @@ try {
   await page.goto("data:text/html,<h1>Not local</h1>");
   const popup = await openPopup(page);
   assert.equal(await popup.$eval("#go", (b) => b.disabled), true, "refuses other sites");
+  await popup.setViewport({ width: 340, height: 420, deviceScaleFactor: 2 });
+  await popup.screenshot({ path: `${out}popup-blocked.png` });
   await popup.close();
   console.log("ok refuses other sites");
 

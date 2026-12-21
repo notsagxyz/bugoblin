@@ -14,12 +14,12 @@ globalThis.BugoblinSprite ??= class {
       @keyframes hop{50%{transform:translateY(-8px)}}
       @keyframes hit{0%{transform:rotate(-45deg)}40%{transform:rotate(90deg)}}
       @keyframes joy{25%{transform:translateY(-8px)}50%{transform:translateY(-16px)}75%{transform:translateY(-8px)}}
-      .ring{position:absolute;border:3px solid #ff6b35;border-radius:8px;opacity:0;transition:opacity .15s}
-      .say{position:absolute;left:72px;top:0;background:#fff;color:#2c1338;border:2px solid #2c1338;border-radius:10px 10px 10px 0;padding:4px 9px;font:700 13px/1.3 system-ui,sans-serif;white-space:nowrap;opacity:0}
-      .joy .say{opacity:1}.g.edge .say{left:auto;right:72px;border-radius:10px 10px 0 10px}
-      .hud{position:absolute;right:16px;bottom:16px;display:flex;align-items:center;gap:14px;background:#2c1338;color:#fff;border-radius:10px;padding:8px 8px 8px 16px;font:600 14px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:auto}
-      .hud b{color:#ff9a70}button{font:inherit;color:#2c1338;background:#8fd163;border:0;border-radius:6px;padding:8px 12px;cursor:pointer}
-      button:focus-visible{outline:3px solid #fff}
+      .ring{position:absolute;border:4px solid #ff6b35;opacity:0;transition:opacity .15s}
+      .say{position:absolute;left:72px;top:0;background:#2c1338;color:#fff;clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px),0 4px,4px 4px);padding:6px 12px;font:700 13px/1.3 system-ui,sans-serif;white-space:nowrap;opacity:0}
+      .joy .say{opacity:1}.g.edge .say{left:auto;right:72px}
+      .hud{position:absolute;right:16px;bottom:16px;display:flex;align-items:center;gap:14px;background:#2c1338;color:#fff;clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px),0 4px,4px 4px);padding:8px 8px 8px 16px;font:600 14px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:auto}
+      .hud b{color:#ff9a70}button{font:inherit;color:#2c1338;background:#8fd163;border:0;clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px),0 4px,4px 4px);padding:9px 14px;cursor:pointer}
+      button:hover,button:focus-visible{background:#fff;outline:0}
       @media (prefers-reduced-motion:reduce){.walk svg,.joy svg{animation:none}}
     </style><div class="ring"></div><div class="g"><div class="flip">${globalThis.BUGOBLIN_SVG}</div><div class="say"></div></div>
     <div class="hud"><span class="time"></span><b class="count"></b><button type="button">Stop</button></div>`;

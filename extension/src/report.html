@@ -1,23 +1,41 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Bugoblin report</title>
 <link rel="stylesheet" href="ui.css"><style>
-main{max-width:1040px;margin:0 auto;padding:40px 24px 80px}
-header{display:grid;grid-template-columns:138px 1fr;gap:24px;align-items:center;margin-bottom:36px}
-h1{font-size:clamp(30px,5vw,46px)}#meta{color:var(--dim);margin:8px 0 16px;overflow-wrap:anywhere}
-.row{display:flex;flex-wrap:wrap;gap:8px}
-article{background:var(--card);border-radius:12px;padding:24px;margin-bottom:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:28px}
-article.bare{grid-template-columns:minmax(0,1fr)}
-h2{font-size:20px;overflow-wrap:anywhere;margin:4px 0 8px}
-.kind{font-weight:700;color:var(--dim)}.high .kind{color:var(--ember)}
-h3{font-size:15px;margin:18px 0 4px}ol{margin:0;padding-left:22px;overflow-wrap:anywhere}
-li:last-child{font-weight:700}
-pre{background:var(--ink);color:#f3eef8;border-radius:8px;padding:12px;font-size:12.5px;overflow:auto;max-height:180px}
-summary{cursor:pointer;font-weight:600;margin-top:16px}article button{margin-top:18px}
-img{width:100%;border-radius:8px;border:1px solid var(--line);display:block}
-footer{margin-top:32px;color:var(--dim)}footer a{color:var(--ink);font-weight:600}
-@media(max-width:760px){article,header{grid-template-columns:minmax(0,1fr)}#art{width:115px}}
-</style></head><body><main><header><div id="art"></div><div><h1 id="title">Loading</h1><p id="meta"></p>
-<div class="row"><button id="copy" class="main">Copy all as Markdown</button><button id="save">Download .md</button></div></div></header>
-<section id="bugs"></section>
-<footer>Bugoblin is free and open source. If he saved you some time, you can <a href="https://ko-fi.com/notsag" target="_blank" rel="noopener">support me on Ko-fi</a>.</footer></main>
+header { position: relative; background: var(--pink); padding: 48px 24px 88px; }
+header::after { content: ""; position: absolute; inset: auto 0 -1px; height: 48px; background: url(edge.svg) repeat-x bottom left / 480px 48px; }
+.top { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: center; }
+h1 { font-size: clamp(52px, 7vw, 88px); line-height: .82; }
+#meta { margin: 14px 0 20px; overflow-wrap: anywhere; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+main { max-width: 1080px; margin: 0 auto; padding: 32px 24px 72px; }
+article { --s: 8px; background: #fff; padding: 30px 32px 32px; margin-bottom: 20px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 36px; align-items: start; }
+article.bare { grid-template-columns: minmax(0, 1fr); }
+.level { display: flex; align-items: center; gap: 4px; color: var(--dim); font-size: 15px; margin-bottom: 10px; }
+.level i { width: 12px; height: 12px; background: #ddd3e6; }
+.level span { margin-left: 6px; }
+.high .level i, .medium .level i:nth-child(-n+2), .low .level i:first-child { background: var(--plum); }
+.high .level i { background: var(--red); }
+h2 { font-size: 40px; }
+.message { font-weight: 700; margin: 8px 0; overflow-wrap: anywhere; }
+h3 { font-size: 16px; margin: 20px 0 4px; }
+ol { padding-left: 22px; overflow-wrap: anywhere; }
+li:last-child { font-weight: 700; }
+summary { cursor: pointer; font-weight: 700; margin-top: 18px; }
+pre { margin: 10px 0 0; background: var(--plum); color: var(--mist); padding: 14px 16px; font: 13px/1.5 ui-monospace, Consolas, monospace; overflow: auto; max-height: 200px; }
+article > div > button { margin-top: 22px; background: var(--mist); }
+.shot { padding: 0; width: 100%; background: var(--mist); }
+.shot img { display: block; width: 100%; max-height: 420px; object-fit: cover; object-position: top; }
+dialog { border: 0; padding: 0; background: none; max-width: 94vw; max-height: 94vh; }
+dialog::backdrop { background: #2c1338e6; }
+dialog img { display: block; max-width: 94vw; max-height: 94vh; cursor: zoom-out; }
+footer { margin-top: 40px; }
+footer a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
+[hidden] { display: none !important; }
+@media (max-width: 760px) { .top, article { grid-template-columns: minmax(0, 1fr); } #art { width: 161px; } }
+</style></head><body>
+<header><div class="top"><div id="art" class="goblin"></div><div><h1 id="title">Loading</h1><p id="meta"></p>
+<div class="row"><button id="copy" class="main">Copy all as Markdown</button><button id="save">Download .md</button></div></div></div></header>
+<main><section id="bugs"></section>
+<footer>Bugoblin is free and open source. If he saved you some time, you can <a href="https://ko-fi.com/notsag" target="_blank" rel="noopener">support me on Ko-fi <svg class="heart" viewBox="0 0 7 6" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z"/></svg></a></footer></main>
+<dialog id="zoom"><img alt="Screenshot at full size"></dialog>
 <script src="goblin-art.js"></script><script type="module" src="report.js"></script></body></html>

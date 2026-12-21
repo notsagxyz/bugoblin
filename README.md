@@ -5,7 +5,7 @@
   <img src="https://img.shields.io/badge/Chrome-116%2B-3a4fe0?style=flat-square&labelColor=2c1338" alt="Chrome 116 or newer">
   <img src="https://img.shields.io/badge/runs_on-localhost_only-6fbf44?style=flat-square&labelColor=2c1338" alt="Runs on localhost only">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ff6b35?style=flat-square&labelColor=2c1338" alt="MIT license"></a>
-  <a href="https://ko-fi.com/notsag"><img src="https://img.shields.io/badge/Ko--fi-support-f6a6c1?style=flat-square&labelColor=2c1338" alt="Support on Ko-fi"></a>
+  <a href="https://ko-fi.com/notsag"><img src="https://img.shields.io/badge/Ko--fi-%E2%99%A5_support-f6a6c1?style=flat-square&labelColor=2c1338" alt="Support on Ko-fi"></a>
 </p>
 
 **Bugoblin** is a Chrome extension that lets a goblin loose on your local site. He clicks everything, types nonsense into your forms and double-clicks the buttons you hoped nobody would double-click. When the time is up you get a report with every bug he hit and what he did to cause it.
@@ -87,6 +87,6 @@ The goblin is a pixel map in `extension/src/goblin-art.js`. The extension draws 
 
 ## Credits and license
 
-Made by [notsag](https://github.com/notsagxyz). [MIT](LICENSE) licensed.
+Made by [notsag](https://github.com/notsagxyz). [MIT](LICENSE) licensed. The fonts are [Jersey 10](https://github.com/scfried/soft-type-jersey) and Atkinson Hyperlegible, both under the SIL Open Font License.
 
-If he saved you some time, you can [support me on Ko-fi](https://ko-fi.com/notsag).
+If he saved you some time, you can [support me on Ko-fi](https://ko-fi.com/notsag) ♥
