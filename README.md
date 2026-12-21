@@ -6,6 +6,8 @@
 
 Bugoblin is a Chrome extension that releases a goblin on your local site. It clicks everything, types nonsense into your forms and double-clicks your buttons. Then it hands you a report with each bug, a screenshot and the steps that led to it.
 
+**[See him in action](https://notsagxyz.github.io/bugoblin/)**
+
 It is free, open source and runs entirely in your browser. No account, no server, no tracking.
 
 ## What it finds
@@ -65,7 +67,7 @@ The landing page lives in `site/`. Its Three.js goblin is built from the same pi
 
 ```bash
 npm run site         # local preview
-npm run site:build   # static files in dist/, ready for GitHub Pages
+npm run site:build   # static files in dist/
 ```
 
 ## Support
