@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { isLocalUrl } from "../extension/src/guard.js";
-import { fingerprint, bugToMarkdown } from "../extension/src/bugs.js";
+import { fingerprint, plan, bugToMarkdown } from "../extension/src/bugs.js";
 import "../extension/src/probes.js";
 
 const probes = globalThis.BugoblinProbes;
@@ -48,4 +48,72 @@ test("a value added to what was already there is noticed", () => {
   assert.equal(probes.addsUp(["Ember"], "Gift box × 102", "101"), false);
   assert.equal(probes.addsUp(["Gift box × 1"], "Gift box × 2", "101"), false);
   assert.equal(probes.addsUp(["3"], "104", "101"), false);
+});
+test("a wrong file is one the field does not ask for", () => {
+  const [exe] = probes.files("image/*,.pdf");
+  assert.equal(exe.name, "goblin.exe");
+  assert.equal(probes.fits("image/*,.pdf", exe), false);
+  assert.ok(probes.fits("image/*,.pdf", { name: "a.PDF", type: "" }));
+  assert.ok(probes.fits(".jpg, image/png", { name: "a.png", type: "image/png" }));
+  assert.ok(probes.fits("image/*", probes.goodFile("image/*")));
+  assert.ok(probes.files("").every((f) => f.name !== "goblin.exe"));
+});
+test("good news is told apart from bad news", () => {
+  for (const text of ["Message sent", "Thanks!", "Your order was placed", "Saved"]) assert.ok(probes.praises(text), text);
+  for (const text of ["Your message was not sent", "Could not save, try again", "Nothing was saved", "Something went wrong"]) assert.equal(probes.praises(text), false, text);
+  assert.ok(probes.waits("Saving…"));
+  assert.equal(probes.waits("Saved"), false);
+});
+test("fields get what their name asks for", () => {
+  const field = (f) => probes.sane({ type: "text", ...f });
+  assert.equal(field({ name: "userEmail" }), "goblin@example.com");
+  assert.equal(field({ name: "zip_code" }), "90210");
+  assert.equal(field({ placeholder: "First name" }), "Gob");
+  assert.equal(field({ name: "code", pattern: "\\d{4}" }), "1234");
+  assert.ok(field({ name: "bio", minLength: 40 }).length >= 40);
+  assert.ok(field({ name: "bio", maxLength: 5 }).length <= 5);
+});
+test("fields that depend on each other are found by name", () => {
+  const field = (name, type = "date", more = {}) => ({ name, type, value: "", ...more });
+  const pairs = (...fields) => probes.clashes(fields).map((c) => [c.first.name, c.last.name, ...c.values]);
+  assert.deepEqual(pairs(field("start_date"), field("end_date")), [["start_date", "end_date", "2031-07-07", "2021-07-07"]]);
+  assert.deepEqual(pairs(field("signed"), field("contractEnd"), field("contractStart"), field("trialStart")).map((p) => p.slice(0, 2)), [["contractStart", "contractEnd"]]);
+  assert.deepEqual(pairs(field("desde", "text", { placeholder: "dd/mm/aaaa" }), field("hasta", "text", { placeholder: "dd/mm/aaaa" }))[0].slice(2), ["07/07/2031", "07/07/2021"]);
+  assert.deepEqual(pairs(field("minPrice", "number"), field("maxPrice", "number"))[0].slice(2), ["90", "10"]);
+  assert.deepEqual(pairs(field("current", "password"), field("password", "password"), field("confirmPassword", "password"))[0].slice(0, 2), ["password", "confirmPassword"]);
+  assert.deepEqual(pairs(field("opens", "time"), field("closes", "time")), []);
+  assert.deepEqual(pairs(field("birthday"), field("end_date")), []);
+  assert.deepEqual(pairs(field("from", "email"), field("to", "email")), []);
+});
+test("some values are wrong for any page", () => {
+  const rule = (name, type, value) => probes.brokenRule({ name, type, value, min: "", max: "", validity: {} });
+  assert.equal(rule("age", "number", "-1"), "is an age");
+  assert.equal(rule("age", "number", "30"), null);
+  assert.equal(rule("discount_percent", "number", "101"), "can't go over 100%");
+  assert.equal(rule("birthDate", "date", "9999-12-31"), "can't be in the future");
+  assert.equal(rule("temperature", "number", "-1"), null);
+  assert.equal(rule("page", "number", "-1"), null);
+});
+test("a date that moved to another day is noticed", () => {
+  const iso = "2031-08-19";
+  for (const line of ["8/18/2031", "18/08/2031", "Party on Aug 18, 2031", "18 de agosto", "2031-08-18T21:00", "August 20"]) assert.equal(probes.drift(["Party", line], iso), line, line);
+  for (const line of ["8/19/2031", "19/08/31", "August 19th", "19 ago 2031", "$18.20", "Room 818", "18 guests"]) assert.equal(probes.drift(["Party", line], iso), null, line);
+});
+test("the way back to a bug starts where a form starts", () => {
+  const act = (id, more) => ({ do: "act", id, href: `/${id}`, ...more });
+  const moves = [act("a"), act("b"), act("name"), act("mail", { helping: true }), act("save", { sends: true }), act("c"), act("d")];
+  const [short, full] = plan({ url: "/end", moves });
+  assert.deepEqual([short.url, short.moves.length, full.url, full.moves.length], ["/name", 5, "/a", 7]);
+  assert.deepEqual(plan({ url: "/end", phase: "phone", moves }), [{ url: "/end", moves: [] }]);
+  assert.deepEqual(plan({ url: "/end" }), [{ url: "/end", moves: [] }]);
+});
+test("addresses are changed one part at a time", () => {
+  const odd = (href) => probes.strangeAddresses(href).map((a) => a.href);
+  assert.deepEqual(odd("http://localhost/item?id=5&tab=2").slice(0, 2), ["http://localhost/item?id=999999999&tab=2", "http://localhost/item?id=goblin&tab=2"]);
+  assert.deepEqual(odd("http://localhost/users/7/edit"), ["http://localhost/users/999999999/edit", "http://localhost/users/goblin/edit"]);
+  assert.match(odd("http://localhost/#/search?q=mug")[0], /#\/search\?q=.*bugoblin-xss/);
+  assert.deepEqual(odd("http://localhost/about"), []);
+});
+test("nothing he types can change a database", () => {
+  for (const type of ["text", "email", "url", "tel"]) assert.doesNotMatch(probes.strange({ type }).join("\n"), /\b(drop|delete|insert|update|alter|truncate)\b/i);
 });

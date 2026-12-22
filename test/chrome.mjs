@@ -7,9 +7,9 @@ export const launch = (options = {}) => puppeteer.launch({
   headless: !process.env.HEADED, ...options
 });
 
-export async function setup(out) {
+export async function setup(out, limit = 58000) {
   const browser = await launch({ pipe: true, enableExtensions: true, defaultViewport: null, args: ["--window-size=1200,900", "--enable-unsafe-extension-debugging"] });
-  const deadline = setTimeout(() => { console.error("Timed out"); browser.process().kill(); process.exit(1); }, 58000);
+  const deadline = setTimeout(() => { console.error("Timed out"); browser.process().kill(); process.exit(1); }, limit);
   // activeTab needs a real toolbar click, so the test copy gets <all_urls>
   const copy = `${out}extension`;
   await cp(fileURLToPath(new URL("../extension", import.meta.url)), copy, { recursive: true });
@@ -26,16 +26,23 @@ export async function setup(out) {
     await popup.waitForFunction(() => document.querySelector("#note").textContent, { polling: 100, timeout: 5000 });
     return popup;
   }
+  const trips = [];
+  const listen = (page) => page.on("console", async (m) => {
+    if (m.text().includes("Bugoblin tripped")) trips.push((await Promise.all(m.args().map((a) => a.evaluate((x) => x?.stack ?? "").catch(() => "")))).join(""));
+  });
   async function release(page, seconds) {
+    listen(page);
     const popup = await openPopup(page);
     await popup.evaluate((s) => { document.querySelector(`[value="${s}"]`).checked = true; setTimeout(() => document.querySelector("#go").click(), 50); }, seconds);
     await page.waitForSelector("bugoblin-overlay", { timeout: 10000 });
   }
-  async function openReport() {
-    const report = await (await browser.waitForTarget((t) => t.url().endsWith("report.html"), { timeout: 40000 })).page();
+  async function openReport(timeout = 40000) {
+    if (trips.length) throw new Error(trips.join("\n"));
+    const report = await (await browser.waitForTarget((t) => t.url().endsWith("report.html"), { timeout })).page();
     await report.waitForFunction(() => document.querySelector("#title").textContent !== "Loading", { polling: 100, timeout: 5000 });
+    if (trips.length) throw new Error(trips.join("\n"));
     return report;
   }
   const close = async () => { clearTimeout(deadline); await browser.close(); };
-  return { browser, openPopup, release, openReport, close };
+  return { browser, listen, openPopup, release, openReport, close };
 }

@@ -22,7 +22,12 @@ ol { padding-left: 22px; overflow-wrap: anywhere; }
 li:last-child { font-weight: 700; }
 summary { cursor: pointer; font-weight: 700; margin-top: 18px; }
 pre { margin: 10px 0 0; background: var(--plum); color: var(--mist); padding: 14px 16px; font: 13px/1.5 ui-monospace, Consolas, monospace; overflow: auto; max-height: 200px; }
-article > div > button { margin-top: 22px; background: var(--mist); }
+article > div > button { margin: 22px 10px 0 0; background: var(--mist); }
+.again:empty { display: none; }
+.again { margin: 14px 0 0; font-weight: 700; }
+.again::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 9px; background: #ddd3e6; }
+.again.still::before { background: var(--red); }
+.again.gone::before { background: var(--green); }
 .shot { padding: 0; width: 100%; background: var(--mist); }
 .shot img { display: block; width: 100%; max-height: 420px; object-fit: cover; object-position: top; }
 dialog { border: 0; padding: 0; background: none; max-width: 94vw; max-height: 94vh; }

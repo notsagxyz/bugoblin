@@ -8,27 +8,73 @@
   <a href="https://ko-fi.com/notsag"><img src="https://img.shields.io/badge/Ko--fi-%E2%99%A5_support-f6a6c1?style=flat-square&labelColor=2c1338" alt="Support on Ko-fi"></a>
 </p>
 
-**Bugoblin** is a Chrome extension that lets a goblin loose on your local site. He clicks everything, types nonsense into your forms and double-clicks the buttons you hoped nobody would double-click. When the time is up you get a report with every bug he hit and what he did to cause it.
+**Bugoblin** is a Chrome extension that lets a goblin loose on your local site. He clicks everything, types nonsense into your forms, uploads the wrong files, cuts the connection halfway through and double-clicks the buttons you hoped nobody would double-click. When the time is up you get a report with every bug he hit and what he did to cause it.
 
 <p align="center"><img src="docs/demo.gif" width="720" alt="The goblin hopping around a mug shop, filling in fields and pressing buttons while the bug counter goes up"></p>
 
+## What he does to your site
+
+- **Walks through the whole site.** He follows your links, remembers what he already tried and spends his time on what is new.
+- **Clicks, types and double-clicks** everything he can reach, including web components and the `div` you turned into a button.
+- **Fills in each form properly once**, to get to what comes after, and then starts with the nonsense.
+- **Tries odd values**: -1, 101, -100 and -0 in a field that goes from 0 to 100, only spaces, quotes, emoji, HTML, very long words, dates out of range.
+- **Changes the address**: `?id=5` becomes `?id=999999999`, and then `?id=goblin`.
+- **Fills in things that contradict each other**: a contract that ends before it starts, a lowest price above the highest, two passwords that are not the same, a 31 February. Click-only calendars and day, month and year lists included.
+- **Checks that it was saved.** He fills in a form, reloads the page and looks for what he typed, with the same date.
+- **Searches, filters and turns pages**, and compares the list with what it should show.
+- **Asks again without your login**, to see whether the server hands out private data to anybody.
+- **Makes your server fail.** He presses a button that works and answers with an error, or with no connection at all. Those requests never reach your server.
+- **Shuffles the answers**, so the reply to an old search arrives after the new one.
+- **Uploads the wrong file**: an `.exe` where you asked for a picture, an empty file, a name that never ends.
+- **Uses the page like people do**: Back, Enter, Escape, drag and drop, a full browser storage.
+- **Opens the page on a phone**, 360 px wide, before he leaves.
+
+<p align="center"><img src="docs/phone.png" width="640" alt="The goblin next to a phone that shows the mug shop, with a banner that does not fit on the screen"></p>
+
 ## What he finds
 
-| Bug | How it shows up |
+| When something fails | |
 |---|---|
-| **Crashes** | Uncaught errors and promise rejections nobody handled |
-| **Ignored limits** | A field says 0 to 100, he tries -1, 101, -100, 200 and -0, and the page or the server takes one. Also required fields that accept spaces, wrong emails, dates out of range and totals that turn negative |
-| **Failed requests** | Requests and pages that return an error, or never answer |
-| **No error shown** | The server turns a form down and the page says nothing about it |
-| **Unescaped HTML** | He types a harmless `<img>` tag and `{{7*7}}`, and checks if the page renders or runs them |
+| **False success** | The request failed and the page still says "Message sent" |
+| **No error shown** | The request failed and the page says nothing |
+| **Stuck** | A button that stays on "Saving" for good, or a page that can't scroll any more |
+| **Lost form** | An error wipes what the user had typed |
+| **Breaks when something fails** | One failed request, a full storage or an item that does not exist crashes the code |
+| **Old results win** | A slow answer replaces the results of a newer search |
+
+| Wrong results | |
+|---|---|
+| **Does nothing** | A button that nobody answers, compared with the same button on the other products |
+| **Wrong result** | "Blue mug" opens the red one, "Price: low to high" is not in order, the subtotal does not add up, a filter lets other things through, page 2 repeats page 1, or a date moves to the day before |
+| **Field doesn't work** | What you type ends up in another field or disappears, or a choice jumps back |
+
+| Data and security | |
+|---|---|
+| **Not really saved** | The page says "Saved", and after a reload it is gone |
+| **Open to anyone** | Names, emails or orders that the server also gives without logging in |
+| **Impossible combination** | The end date can be earlier than the start, or "Repeat password" can be different |
+| **Ignored limits** | The page or the server takes a value the field does not allow, an age of -1, a birthday in the future, or a total turns negative |
+| **Wrong file accepted** | The server takes an `.exe` as a photo |
+| **Database error** | A quote in a field breaks the SQL |
+| **Unescaped HTML** | A harmless `<img>` tag is rendered, or `{{7*7}}` turns into 49 |
+| **Exposed password** | It ends up in the address, a cookie or the browser storage, or the server sends it back |
 | **Double submits** | The same request sent twice within half a second |
-| **Request loops** | The same address called 15 times within 3 seconds |
+
+| Things that break | |
+|---|---|
+| **Crashes and blank pages** | Uncaught errors, unhandled rejections, or a page that disappears |
+| **Failed requests and loops** | Errors from the server, or the same address called 15 times within 3 seconds |
+| **Broken links and Back button** | Pages and sections that do not exist, routes that give a 404 on reload, Back changing only the address |
 | **Broken text** | `NaN`, `undefined`, `Invalid Date` or `[object Object]` on the screen |
-| **Broken links** | Links to pages of your site or sections that do not exist |
-| **Frozen pages** | The page stops responding for more than 400 ms |
-| **Sideways scroll** | Something is wider than the screen, also at 500 px |
-| **Broken files** | Images, scripts and styles that fail to load |
-| **Console errors** | Whatever your code sends to `console.error` |
+| **Frozen pages and timers that pile up** | More than 400 ms without responding, or a new timer on every click |
+| **Broken files and console errors** | Images, scripts and styles that fail to load, and whatever goes to `console.error` |
+
+| Hard to use | |
+|---|---|
+| **Phones** | Sideways scroll, buttons that overlap or are too small to tap, no viewport tag |
+| **Keyboard** | Things only a mouse can press, dialogs that ignore Escape |
+| **Reading** | Low contrast, images without alt text, buttons and fields without a name |
+| **Slow to load** | Images over 1 MB, or content that jumps while the page loads |
 
 When he finds a field with limits he tries several values in a row and fills the rest of the form with normal ones, so you can tell which value caused the bug. If your page or your server turns the value down, he does not report it.
 
@@ -37,6 +83,8 @@ When he finds a field with limits he tries several values in a row and fills the
 ## The report
 
 Repeated bugs are grouped. Each one has the last steps before it happened, the stack trace when there is one, and a screenshot for up to 15 of them. Copy a single bug as a GitHub issue, or take the whole report as Markdown.
+
+**Repeat this bug** makes him do the same again in a new tab. Fix the code, press it, and he tells you whether the bug is still there. He starts with the last few moves and, if that is not enough, does them all.
 
 <p align="center"><img src="docs/report.png" width="820" alt="A Bugoblin report with the number of bugs, the steps before the first one and a screenshot"></p>
 
@@ -69,13 +117,15 @@ He submits forms for real, which is why he refuses to work outside `localhost`, 
 | | |
 |---|---|
 | **Your data** | It can change. Use a test database. |
+| **Logged in pages** | When you are logged in, he repeats some of the requests that only read data, without your login, to see what a stranger would get. |
 | **Outside services** | Your app may still call them. Use test keys for payments and email. |
 | **Confirm dialogs** | He always answers no. |
-| **Links** | He clicks them, but does not follow the ones that load another page. He checks that your own pages exist with a request that carries no cookies, and skips links to log out or delete. |
+| **Files** | The ones he uploads are tiny and harmless. The `.exe` is a line of text. |
+| **Links** | He follows the ones to your own pages, after checking that they exist with a request that carries no cookies. He leaves other sites alone and skips links to log out or delete. |
 | **Off limits** | Add `data-bugoblin-ignore` to anything he should not touch. |
 | **Privacy** | Reports stay in your browser. No account, no server, no tracking. |
 
-He picks what to do at random, so two runs can find different things, and an empty report does not mean there are no bugs. He can't see inside iframes or shadow DOM yet, and he only notices ignored limits when the page shows the value or sends it with `fetch` or `XMLHttpRequest`.
+He picks what to do at random, so two runs can find different things, and an empty report does not mean there are no bugs. Give him 60 seconds on a site with several pages. He can't see inside iframes yet, and he goes by the names of the fields to know which ones belong together, so `date1` and `date2` tell him nothing. The phone is skipped on sites that refuse to be shown in a frame.
 
 ## Development
 
@@ -87,7 +137,8 @@ The extension is plain JavaScript with no build step. Edit `extension/`, then re
 | `npm run site` | Runs the website locally |
 | `npm test` | Unit tests |
 | `npm run test:e2e` | Releases the goblin on the shop and checks what he finds |
-| `npm run test:detect` | Checks that he finds every bug on a careless page and none on a careful one |
+| `npm run test:detect` | Checks that he finds every bug on the careless pages in `test/pages.mjs` and none on the careful ones |
+| `npm run test:repeat` | Repeats a bug on a page that still has it, one that was fixed and one that is gone |
 | `npm run test:navigation` | Checks reloads, Stop and the localhost limit |
 | `npm run test:site` | Scrolls through the website on desktop and phone sizes |
 

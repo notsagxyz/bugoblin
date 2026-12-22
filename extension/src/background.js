@@ -1,21 +1,30 @@
 import { isLocalUrl } from "./guard.js";
-import { KINDS, fingerprint } from "./bugs.js";
+import { KINDS, fingerprint, plan } from "./bugs.js";
 
 const MAX_SHOTS = 15;
-const TRAIL = 8;
-let run = null;
+const TRAIL = 8, MOVES = 14;
+let run = null, last = { at: 0, shot: null };
 const ready = chrome.storage.session.get("run").then((s) => { run ??= s.run ?? null; });
 
 const persist = () => chrome.storage.session.set({ run }).catch(() => {});
 const clip = (v, n) => String(v ?? "").slice(0, n);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// errors in the first lines of a page are gone before a script injected later could see them
+const EARLY = "page-hook";
+async function listenEarly(url) {
+  await hush();
+  const { protocol, host } = new URL(url);
+  await chrome.scripting.registerContentScripts([{ id: EARLY, js: ["src/page-hook.js"], matches: [`${protocol}//${host}/*`], runAt: "document_start", world: "MAIN", persistAcrossSessions: false }]).catch(() => {});
+}
+const hush = () => chrome.scripting.unregisterContentScripts({ ids: [EARLY] }).catch(() => {});
+
 async function release(tabId) {
   await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", files: ["src/page-hook.js"] });
-  await chrome.scripting.executeScript({ target: { tabId }, files: ["src/goblin-art.js", "src/goblin.js", "src/probes.js", "src/chaos.js"] });
+  await chrome.scripting.executeScript({ target: { tabId }, files: ["src/goblin-art.js", "src/goblin.js", "src/dom.js", "src/probes.js", "src/checks.js", "src/forms.js", "src/lists.js", "src/tricks.js", "src/chaos.js"] });
   if (!run) return;
   const remaining = Math.max(0, run.duration - (Date.now() - run.startedAt));
-  await chrome.tabs.sendMessage(tabId, { type: "go", remaining, seed: run.seed + run.pages, bugs: run.bugs.length });
+  await chrome.tabs.sendMessage(tabId, { type: "go", remaining, total: run.duration, seed: run.seed + run.pages, bugs: run.bugs.length, memory: run.memory, repeat: run.repeat });
 }
 
 async function start({ tabId, duration }) {
@@ -25,10 +34,41 @@ async function start({ tabId, duration }) {
   run = {
     tabId, windowId: tab.windowId, url: tab.url, duration,
     seed: Math.floor(Math.random() * 1e6), startedAt: Date.now(),
-    pages: 0, stepCount: 0, steps: [], bugs: [], seen: {}, savedWindow: null
+    pages: 0, stepCount: 0, steps: [], moves: [], bugs: [], seen: {}, savedWindow: null, memory: null, visited: []
   };
   persist();
-  try { await release(tabId); } catch (e) { run = null; persist(); throw e; }
+  await listenEarly(tab.url);
+  try { await release(tabId); } catch (e) { run = null; persist(); hush(); throw e; }
+}
+
+// the same moves again, on a page of its own
+async function repeat(id, reportTab) {
+  if (run) throw new Error("The goblin is already loose. Stop it first.");
+  const { lastRun } = await chrome.storage.local.get("lastRun");
+  const bug = lastRun?.bugs.find((b) => b.id === id);
+  if (!bug || !isLocalUrl(bug.url)) throw new Error("This bug can't be repeated.");
+  if (lastRun.repeatTab) await chrome.tabs.remove(lastRun.repeatTab).catch(() => {});
+  const tab = await chrome.tabs.create({ url: "about:blank" });
+  const [first, ...rest] = plan(bug), { url } = first;
+  run = {
+    tabId: tab.id, windowId: tab.windowId, url, duration: 60000, seed: lastRun.seed, startedAt: Date.now(),
+    pages: 0, stepCount: 0, steps: [], moves: [], bugs: [], seen: {}, savedWindow: null, memory: bug.memory ?? null, visited: [],
+    repeat: { id, kind: bug.kind, message: bug.message, reportTab, moves: first.moves, rest, habits: bug.memory ?? null, phase: bug.phase }
+  };
+  persist();
+  await chrome.storage.local.set({ lastRun: { ...lastRun, repeatTab: tab.id } });
+  await listenEarly(url);
+  await chrome.tabs.update(tab.id, { url });
+}
+
+async function repeated(done, reason, missing) {
+  const { repeat: { id, found, reportTab } } = done, { lastRun } = await chrome.storage.local.get("lastRun");
+  const bug = lastRun?.bugs.find((b) => b.id === id);
+  if (bug) {
+    bug.again = { result: found ? "still" : /^(stopped|tab closed)$/.test(reason) ? "stopped" : missing || reason !== "finished" ? "lost" : "gone", missing: clip(missing, 100), at: Date.now() };
+    await chrome.storage.local.set({ lastRun });
+  }
+  await chrome.tabs.update(reportTab, { active: true }).catch(() => {});
 }
 
 async function screenshot(current) {
@@ -37,21 +77,31 @@ async function screenshot(current) {
     // captureVisibleTab grabs whichever tab is in front
     const tab = await chrome.tabs.get(current.tabId);
     if (!tab.active) return null;
-    return await chrome.tabs.captureVisibleTab(tab.windowId, { format: "jpeg", quality: 60 });
+    // Chrome allows two captures a second, so bugs found together share one
+    if (Date.now() - last.at > 550) last = { at: Date.now(), shot: chrome.tabs.captureVisibleTab(tab.windowId, { format: "jpeg", quality: 60 }) };
+    return await last.shot;
   } catch { return null; }
 }
+
+// a button is only dead next to its twins, so he has to remember them
+const habits = (kind, memory) => kind === "dead" && memory ? { presses: memory.presses, alive: memory.alive } : null;
 
 async function addBug(raw) {
   const current = run;
   if (!KINDS[raw.kind]) return;
   const id = fingerprint(raw);
+  if (current.repeat) {
+    if (id === current.repeat.id || (raw.kind === current.repeat.kind && raw.message === current.repeat.message)) current.repeat.found = true;
+    return persist();
+  }
   if (current.seen[id] !== undefined) { current.bugs[current.seen[id]].count++; return; }
   const bug = {
+    id, phase: raw.phase, moves: [...current.moves, raw.move].filter(Boolean).slice(-MOVES), memory: habits(raw.kind, current.memory),
     kind: raw.kind, message: clip(raw.message, 300), detail: clip(raw.detail, 2000), url: clip(raw.url, 500),
     at: (Date.now() - current.startedAt) / 1000, steps: current.steps.slice(-TRAIL), count: 1, shot: null
   };
   current.seen[id] = current.bugs.push(bug) - 1;
-  bug.shot = await screenshot(current);
+  if (!raw.bare) bug.shot = await screenshot(current);
   persist();
 }
 
@@ -73,14 +123,25 @@ async function unsqueeze(current) {
   } catch {}
 }
 
-async function finish(reason) {
+async function finish(reason, missing) {
   if (!run) return;
+  const next = !run.repeat?.found && reason === "finished" && run.repeat?.rest.shift();
+  if (next) {
+    // an address with only another # would not load the page again
+    Object.assign(run, { url: next.url, startedAt: Date.now(), pages: 0, memory: run.repeat.habits });
+    run.repeat.moves = next.moves;
+    await chrome.tabs.update(run.tabId, { url: "about:blank" });
+    await sleep(150);
+    return chrome.tabs.update(run.tabId, { url: next.url });
+  }
   const done = run;
   run = null;
+  await hush();
   await unsqueeze(done);
-  const { url, duration, seed, startedAt, stepCount, bugs } = done;
+  if (done.repeat) { await repeated(done, reason, missing); return persist(); }
+  const { url, duration, seed, startedAt, stepCount, bugs, visited } = done;
   await chrome.storage.local.set({
-    lastRun: { url, duration, seed, startedAt, stepCount, bugs, reason, elapsed: (Date.now() - startedAt) / 1000 }
+    lastRun: { url, duration, seed, startedAt, stepCount, bugs, visited, reason, elapsed: (Date.now() - startedAt) / 1000 }
   });
   await persist();
   await chrome.tabs.create({ url: chrome.runtime.getURL("src/report.html") });
@@ -90,21 +151,24 @@ async function handle(msg, sender) {
   await ready;
   if (msg.type === "status") return { running: !!run };
   if (msg.type === "start") { await start(msg); return { ok: true }; }
+  if (msg.type === "repeat") { await repeat(msg.id, sender.tab.id); return { ok: true }; }
   if (msg.type === "stop") {
     if (run) await chrome.tabs.sendMessage(run.tabId, { type: "stop" }).catch(() => {});
     await finish("stopped");
     return { ok: true };
   }
   if (!run || sender.tab?.id !== run.tabId) return { gone: true };
+  if (msg.memory) { run.memory = msg.memory; run.visited = [...new Set((msg.memory.pages ?? []).map(([route]) => route))]; }
   if (msg.type === "step") {
     run.stepCount++;
+    if (msg.move) run.moves = [...run.moves, msg.move].slice(-MOVES);
     run.steps.push(clip(msg.text, 300));
     run.steps = run.steps.slice(-TRAIL);
     persist();
   } else if (msg.type === "bug") await addBug(msg.bug);
   else if (msg.type === "squeeze") await squeeze();
-  else if (msg.type === "end") await finish(msg.reason);
-  return { bugs: run?.bugs.length ?? 0 };
+  else if (msg.type === "end") await finish(msg.reason, msg.missing);
+  return { bugs: run?.bugs.length ?? 0, found: !!run?.repeat?.found };
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
@@ -115,6 +179,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
   await ready;
   if (!run || run.tabId !== tabId || !info.status) return;
+  if (run.repeat && !run.pages && !isLocalUrl(tab.url)) return;
   if (!isLocalUrl(tab.url)) { if (info.status === "complete") finish("left localhost"); return; }
   if (info.status === "loading") {
     chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", files: ["src/page-hook.js"], injectImmediately: true }).catch(() => {});

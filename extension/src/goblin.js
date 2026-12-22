@@ -4,7 +4,7 @@ globalThis.BugoblinSprite ??= class {
     this.host.style.cssText = "all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none";
     const root = this.host.attachShadow({ mode: "open" });
     root.innerHTML = `<style>
-      .g{position:absolute;left:-46px;top:-84px;width:92px;height:92px;transition:transform .34s cubic-bezier(.4,0,.3,1);filter:drop-shadow(0 4px 0 #0003)}
+      .g{position:absolute;left:-46px;top:-84px;width:92px;height:92px;transition:transform .24s cubic-bezier(.4,0,.3,1);filter:drop-shadow(0 4px 0 #0003)}
       .flip{width:100%;height:100%}.g.left .flip{transform:scaleX(-1)}
       svg{width:100%;height:100%;overflow:visible}
       .bg-hammer{transform-origin:20.5px 12px}
@@ -17,6 +17,8 @@ globalThis.BugoblinSprite ??= class {
       .ring{position:absolute;border:4px solid #ff6b35;opacity:0;transition:opacity .15s}
       .say{position:absolute;left:72px;top:0;background:#2c1338;color:#fff;clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px),0 4px,4px 4px);padding:6px 12px;font:700 13px/1.3 system-ui,sans-serif;white-space:nowrap;opacity:0}
       .joy .say{opacity:1}.g.edge .say{left:auto;right:72px}
+      .phone{position:absolute;left:50%;top:50%;translate:-50% -50%;box-sizing:content-box;width:360px;height:min(700px,calc(100% - 90px));padding:26px 10px;background:#2c1338;clip-path:polygon(8px 0,calc(100% - 8px) 0,calc(100% - 8px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 8px) calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 8px),0 calc(100% - 8px),0 8px,8px 8px)}
+      .phone iframe{width:100%;height:100%;border:0;background:#fff}
       .hud{position:absolute;right:16px;bottom:16px;display:flex;align-items:center;gap:14px;background:#2c1338;color:#fff;clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px),0 4px,4px 4px);padding:8px 8px 8px 16px;font:600 14px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:auto}
       .hud b{color:#ff9a70}button{font:inherit;color:#2c1338;background:#8fd163;border:0;clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px),0 4px,4px 4px);padding:9px 14px;cursor:pointer}
       button:hover,button:focus-visible{background:#fff;outline:0}
@@ -45,7 +47,7 @@ globalThis.BugoblinSprite ??= class {
     Object.assign(this.$(".ring").style, {
       left: `${rect.left - 5}px`, top: `${rect.top - 5}px`, width: `${rect.width + 4}px`, height: `${rect.height + 4}px`, opacity: 1
     });
-    await new Promise((r) => setTimeout(r, 350));
+    await new Promise((r) => setTimeout(r, 245));
     this.g.classList.remove("walk");
   }
   pulse(name, ms) {
@@ -56,5 +58,20 @@ globalThis.BugoblinSprite ??= class {
   }
   hit() { this.$(".ring").style.opacity = 0; this.pulse("hit", 230); }
   celebrate(text) { this.$(".say").textContent = text; this.pulse("joy", 900); }
+  // null when the site does not allow being shown inside a frame
+  async phone(url) {
+    const frame = document.createElement("iframe");
+    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
+    this.putPhoneAway();
+    this.case = Object.assign(document.createElement("div"), { className: "phone" });
+    this.case.append(frame);
+    this.$(".g").before(this.case);
+    const loaded = new Promise((r) => { frame.onload = () => r(true); setTimeout(r, 5000); });
+    frame.src = url;
+    this.goTo({ left: innerWidth / 2 + 200, top: innerHeight / 2 + 200, width: 0, height: 0 });
+    if (!await loaded) return null;
+    try { return frame.contentDocument?.body && frame.contentDocument.URL !== "about:blank" ? frame.contentDocument : null; } catch { return null; }
+  }
+  putPhoneAway() { this.case?.remove(); }
   remove() { this.host.remove(); }
 };

@@ -1,4 +1,13 @@
 export const KINDS = {
+  sql: { label: "Database error", severity: "high", why: "A quote in the text broke a database query. Whatever people type is being pasted into the SQL, so someone could read or delete your data (SQL injection)." },
+  secret: { label: "Exposed password", severity: "high", why: "The password ended up somewhere other people or scripts can read it: an address stays in the history and the server logs, and any script on the page can read the browser storage." },
+  wrong: { label: "Wrong result", severity: "high", why: "The page showed something different from what was asked for." },
+  field: { label: "Field doesn't work", severity: "high", why: "What people type or choose here is lost or ends up somewhere else." },
+  blank: { label: "Blank page", severity: "high", why: "Everything on the page disappeared. In most frameworks one error while drawing takes the whole page down." },
+  lie: { label: "False success", severity: "high", why: "The request failed and the page told the user it worked. Check the status of the response before saying so." },
+  fragile: { label: "Breaks when something fails", severity: "high", why: "He made one thing fail on purpose, as a bad connection would, and the page could not cope with it." },
+  stuck: { label: "Stuck", severity: "high", why: "The page never came back to a usable state, so the only way out is to reload it." },
+  race: { label: "Old results win", severity: "high", why: "Two answers arrived in the wrong order and the page kept the old one. Cancel the previous request or ignore its answer." },
   injection: { label: "Unescaped HTML", severity: "high", why: "Text typed by a user was rendered as HTML. An attacker could use this to run scripts in someone else's browser (XSS)." },
   exception: { label: "Uncaught error", severity: "high", why: "The code crashed. Whatever should have happened next did not." },
   rejection: { label: "Unhandled promise rejection", severity: "high", why: "An async operation failed and nothing handled it, so the user gets no feedback." },
@@ -6,18 +15,40 @@ export const KINDS = {
   duplicate: { label: "Double submit", severity: "high", why: "A double click sent the same request twice. That can mean two orders or two charges." },
   loop: { label: "Request loop", severity: "high", why: "The page keeps asking for the same thing. Usually an effect or a listener that triggers itself." },
   limit: { label: "Ignored limit", severity: "medium", why: "The page took a value it should turn down, like a number over the maximum or a negative amount. Check it in your code and on the server, not only in the HTML." },
+  unsaved: { label: "Not really saved", severity: "high", why: "The page took it and a reload brings back the old state, so people lose their work without knowing." },
+  open: { label: "Open to anyone", severity: "high", why: "The server gives this out without asking who wants it. Hiding the page is not enough, the address answers to anybody." },
+  clash: { label: "Impossible combination", severity: "high", why: "Each value is fine on its own, but together they make no sense. Compare one with the other in your code and on the server." },
+  dead: { label: "Does nothing", severity: "medium", why: "People press it, nothing happens and they think the page is broken." },
   silent: { label: "No error shown", severity: "medium", why: "The server turned the request down and the page did not tell the user." },
+  lost: { label: "Lost form", severity: "medium", why: "The request failed and the page threw away what the user had typed, so they have to start over." },
+  upload: { label: "Wrong file accepted", severity: "medium", why: "The accept attribute only filters the file picker. The server has to check the file too." },
+  history: { label: "Broken Back button", severity: "medium", why: "The address changed and the page did not follow it." },
+  leak: { label: "Timers pile up", severity: "medium", why: "Every click starts another timer and none of them stop, so the page gets slower and repeats itself." },
+  keyboard: { label: "No keyboard access", severity: "medium", why: "People who can't use a mouse can't use this part of the page." },
+  access: { label: "Hard to use", severity: "medium", why: "Some people will not be able to read or use this, for example with a screen reader, low vision or a small screen." },
   text: { label: "Broken text", severity: "medium", why: "A failed calculation or a missing value ended up on the screen." },
   freeze: { label: "Page froze", severity: "medium", why: "The main thread was blocked, so the page ignored all input." },
   layout: { label: "Sideways scroll", severity: "medium", why: "Content is wider than the screen, so the page scrolls horizontally." },
   link: { label: "Broken link", severity: "medium", why: "The link leads nowhere." },
   resource: { label: "Broken file", severity: "medium", why: "An image, script or stylesheet failed to load." },
+  heavy: { label: "Slow to load", severity: "low", why: "It feels fine on your computer and slow on a phone with a bad connection." },
   console: { label: "Console error", severity: "low", why: "The page logged an error. Often the first hint of a bigger problem." }
 };
 
 // so "id 12" and "id 99" count as the same bug
 export function fingerprint(bug) {
   return `${bug.kind}|${String(bug.key || bug.message).replace(/\d+/g, "#")}`;
+}
+
+// where to start and what to do to get to a bug again: first the last few moves, then all of them
+export function plan({ kind, url, phase, moves = [] }) {
+  if (phase || !moves.length) return [{ url, moves: [] }];
+  if (kind === "leak") return [{ url: moves.at(-1).href, moves: Array(4).fill(moves.at(-1)) }];
+  let from = Math.max(0, moves.length - 3);
+  // the button of a form is no use without what he typed before
+  while (from && (moves[from].helping || moves[from].sends || moves[from].do === "back")) from--;
+  const all = { url: moves[0].href, moves };
+  return from ? [{ url: moves[from].href, moves: moves.slice(from) }, all] : [all];
 }
 
 const inline = (s) => String(s).replace(/\s+/g, " ").trim();
@@ -40,6 +71,6 @@ export function bugToMarkdown(bug, run) {
 
 export function runToMarkdown(run) {
   return [`# Bugoblin report`, "",
-    `${run.bugs.length} bugs in ${run.elapsed.toFixed(0)} seconds and ${run.stepCount} actions on ${run.url}`, "",
+    `${run.bugs.length} bugs in ${run.elapsed.toFixed(0)} seconds and ${run.stepCount} actions${run.visited?.length > 1 ? ` on ${run.visited.length} pages` : ""}, starting at ${run.url}`, "",
     run.bugs.map((b) => bugToMarkdown(b, run)).join("\n\n---\n\n")].join("\n");
 }

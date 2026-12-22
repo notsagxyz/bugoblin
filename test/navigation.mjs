@@ -17,7 +17,7 @@ const server = createServer((req, res) => {
   const path = req.url.split("?")[0];
   if (path === "/reload") loads++;
   if (path === "/deleted") deleted++;
-  res.writeHead(pages[path] ? 200 : 404, { "content-type": "text/html" }).end(pages[path] ? `<!doctype html><title>t</title>${pages[path]}` : "");
+  res.writeHead(pages[path] ? 200 : 404, { "content-type": "text/html" }).end(pages[path] ? `<!doctype html><meta name="viewport" content="width=device-width"><title>t</title>${pages[path]}` : "");
 }).listen(0, "127.0.0.1");
 await new Promise((r) => server.once("listening", r));
 const base = `http://localhost:${server.address().port}`;
@@ -54,13 +54,14 @@ try {
   await report.close();
   console.log("ok ends when the page leaves localhost");
 
+  const before = loads;
   await page.goto(`${base}/delete`);
   await release(page, "15");
   report = await openReport();
   run = await lastRun(report);
   assert.equal(run.reason, "finished");
   assert.equal(deleted, 0, "confirm() is answered with no");
-  assert.equal(page.url(), `${base}/delete`, "links do not leave the page");
+  assert.ok(loads > before, "follows links to other pages");
   assert.equal(run.bugs.length, 0, JSON.stringify(run.bugs.map((b) => b.message)));
   console.log("ok a healthy page has no bugs, nothing deleted\nPASS");
 } finally { await close(); server.close(); }

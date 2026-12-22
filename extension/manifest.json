@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Bugoblin",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Let a goblin break your website before your users do. Finds real bugs on localhost and shows the steps behind them.",
   "minimum_chrome_version": "116",
   "permissions": ["activeTab", "scripting", "storage"],
