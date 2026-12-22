@@ -18,6 +18,9 @@ export const KINDS = {
   unsaved: { label: "Not really saved", severity: "high", why: "The page took it and a reload brings back the old state, so people lose their work without knowing." },
   open: { label: "Open to anyone", severity: "high", why: "The server gives this out without asking who wants it. Hiding the page is not enough, the address answers to anybody." },
   clash: { label: "Impossible combination", severity: "high", why: "Each value is fine on its own, but together they make no sense. Compare one with the other in your code and on the server." },
+  overwrite: { label: "Tabs overwrite each other", severity: "high", why: "Whoever saves last wipes what was saved in between, and nobody notices. Read the current data again before writing it, or send only what changed." },
+  slow: { label: "No sign of life", severity: "medium", why: "On a slow connection nothing moves for seconds, so people think it did not work and press again. Show that something is on its way." },
+  fit: { label: "Doesn't fit", severity: "medium", why: "Real names, translations and bigger letters take more room than the examples you designed with." },
   dead: { label: "Does nothing", severity: "medium", why: "People press it, nothing happens and they think the page is broken." },
   silent: { label: "No error shown", severity: "medium", why: "The server turned the request down and the page did not tell the user." },
   lost: { label: "Lost form", severity: "medium", why: "The request failed and the page threw away what the user had typed, so they have to start over." },
@@ -51,6 +54,19 @@ export function plan({ kind, url, phase, moves = [] }) {
   return from ? [{ url: moves[from].href, moves: moves.slice(from) }, all] : [all];
 }
 
+// what is new since the last run on this site, and what he did not see this time
+export function compare(past, { bugs, ignored = [], startedAt, reason }) {
+  const known = past?.known ?? {}, now = new Set([...bugs, ...ignored].map((b) => b.id)), next = {};
+  for (const bug of bugs) {
+    if (past) bug.fresh = !known[bug.id];
+    next[bug.id] = { ...bug, shot: null, fresh: undefined, again: undefined, missed: 0 };
+  }
+  // he picks at random, so once without seeing it is no proof that it is gone
+  const unseen = reason !== "finished" ? [] : Object.values(known).filter((b) => !now.has(b.id) && b.missed < 3);
+  for (const bug of reason === "finished" ? unseen : Object.values(known)) if (!now.has(bug.id)) next[bug.id] = { ...bug, missed: bug.missed + (reason === "finished" ? 1 : 0) };
+  return { known: next, unseen, seenAt: startedAt };
+}
+
 const inline = (s) => String(s).replace(/\s+/g, " ").trim();
 
 export function bugToMarkdown(bug, run) {
@@ -59,7 +75,7 @@ export function bugToMarkdown(bug, run) {
     `### ${kind.label}: ${inline(bug.message)}`, "",
     `**Severity:** ${kind.severity}  `,
     `**Page:** ${bug.url}  `,
-    `**Found:** ${bug.at.toFixed(1)}s into the run`, "",
+    `**Found:** ${bug.at.toFixed(1)}s into the run${bug.fresh ? ", new since the last run" : ""}`, "",
     kind.why, "",
     "**What the goblin did right before**", "",
     ...(bug.steps.length ? bug.steps.map((s, i) => `${i + 1}. ${inline(s)}`) : ["1. Open the page"])

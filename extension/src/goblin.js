@@ -18,6 +18,8 @@ globalThis.BugoblinSprite ??= class {
       .say{position:absolute;left:72px;top:0;background:#2c1338;color:#fff;clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px),0 4px,4px 4px);padding:6px 12px;font:700 13px/1.3 system-ui,sans-serif;white-space:nowrap;opacity:0}
       .joy .say{opacity:1}.g.edge .say{left:auto;right:72px}
       .phone{position:absolute;left:50%;top:50%;translate:-50% -50%;box-sizing:content-box;width:360px;height:min(700px,calc(100% - 90px));padding:26px 10px;background:#2c1338;clip-path:polygon(8px 0,calc(100% - 8px) 0,calc(100% - 8px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 8px) calc(100% - 8px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 8px),0 calc(100% - 8px),0 8px,8px 8px)}
+      .tab{position:absolute;left:50%;top:50%;translate:-50% -50%;box-sizing:content-box;padding:22px 6px 6px;background:#2c1338;overflow:hidden}
+      .tab iframe{border:0;background:#fff;transform-origin:0 0;position:absolute;left:6px;top:22px}
       .phone iframe{width:100%;height:100%;border:0;background:#fff}
       .hud{position:absolute;right:16px;bottom:16px;display:flex;align-items:center;gap:14px;background:#2c1338;color:#fff;clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px),0 4px,4px 4px);padding:8px 8px 8px 16px;font:600 14px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:auto}
       .hud b{color:#ff9a70}button{font:inherit;color:#2c1338;background:#8fd163;border:0;clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px),0 4px,4px 4px);padding:9px 14px;cursor:pointer}
@@ -58,13 +60,24 @@ globalThis.BugoblinSprite ??= class {
   }
   hit() { this.$(".ring").style.opacity = 0; this.pulse("hit", 230); }
   celebrate(text) { this.$(".say").textContent = text; this.pulse("joy", 900); }
+  phone(url) { return this.copy(url, "phone"); }
+  // the page once more, as big as in a window but drawn small
+  tab(url, width = 1280, height = 800) {
+    const scale = Math.min(0.6, (innerWidth - 60) / width, (innerHeight - 120) / height);
+    return this.copy(url, "tab", { width, height, scale });
+  }
   // null when the site does not allow being shown inside a frame
-  async phone(url) {
+  async copy(url, className, size) {
     const frame = document.createElement("iframe");
     frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
     this.putPhoneAway();
-    this.case = Object.assign(document.createElement("div"), { className: "phone" });
+    this.case = Object.assign(document.createElement("div"), { className });
     this.case.append(frame);
+    this.frame = frame;
+    if (size) {
+      Object.assign(this.case.style, { width: `${size.width * size.scale}px`, height: `${size.height * size.scale}px` });
+      Object.assign(frame.style, { width: `${size.width}px`, height: `${size.height}px`, scale: size.scale });
+    }
     this.$(".g").before(this.case);
     const loaded = new Promise((r) => { frame.onload = () => r(true); setTimeout(r, 5000); });
     frame.src = url;

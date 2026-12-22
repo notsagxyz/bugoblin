@@ -8,7 +8,7 @@ export const launch = (options = {}) => puppeteer.launch({
 });
 
 export async function setup(out, limit = 58000) {
-  const browser = await launch({ pipe: true, enableExtensions: true, defaultViewport: null, args: ["--window-size=1200,900", "--enable-unsafe-extension-debugging"] });
+  const browser = await launch({ pipe: true, enableExtensions: true, defaultViewport: null, args: ["--window-size=1200,900", "--enable-unsafe-extension-debugging", "--blink-settings=preferredColorScheme=1"] });
   const deadline = setTimeout(() => { console.error("Timed out"); browser.process().kill(); process.exit(1); }, limit);
   // activeTab needs a real toolbar click, so the test copy gets <all_urls>
   const copy = `${out}extension`;

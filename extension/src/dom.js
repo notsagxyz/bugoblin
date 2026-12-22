@@ -19,10 +19,14 @@ globalThis.BugoblinDom ??= (() => {
     return el.tagName.toLowerCase() + (el.id ? `#${el.id}` : cls ? `.${cls}` : "");
   };
 
+  // pages embedded from the same site count as part of the page, the others can't be read
+  const FRAMES = "iframe,frame";
+  const framed = (el) => { try { const inner = el.contentDocument; return inner?.body && el.getBoundingClientRect().width > 40 && visible(el) ? inner : null; } catch { return null; } };
+  const frameOf = (doc) => { try { return doc?.defaultView?.frameElement ?? null; } catch { return null; } };
   const shadow = (el) => { try { return el.localName === "bugoblin-overlay" ? null : el.shadowRoot ?? globalThis.chrome?.dom?.openOrClosedShadowRoot(el) ?? null; } catch { return null; } };
   function hosted(root, found = []) {
     for (const el of root.querySelectorAll("*")) {
-      const inner = shadow(el);
+      const inner = el.matches(FRAMES) ? framed(el) : shadow(el);
       if (inner) { found.push(inner); hosted(inner, found); }
     }
     return found;
@@ -31,14 +35,32 @@ globalThis.BugoblinDom ??= (() => {
   function roots(doc = document) {
     if (doc !== document) return [doc, ...hosted(doc)];
     if (performance.now() - insideAt > 400) { inside = hosted(doc); insideAt = performance.now(); }
-    return [doc, ...inside.filter((r) => r.host.isConnected)];
+    return [doc, ...inside.filter((r) => r.host ? r.host.isConnected : frameOf(r)?.isConnected)];
   }
   const all = (query, doc) => roots(doc).flatMap((r) => [...r.querySelectorAll(query)]);
-  const up = (el) => el.assignedSlot ?? el.parentElement ?? el.getRootNode().host ?? null;
+  const up = (el) => el.assignedSlot ?? el.parentElement ?? el.getRootNode().host ?? (el.ownerDocument === document ? null : frameOf(el.ownerDocument));
+  // where it is on the screen, also when it lives inside a frame
+  function box(el) {
+    const r = el.getBoundingClientRect();
+    let x = 0, y = 0;
+    for (let doc = el.ownerDocument; doc !== document;) {
+      const frame = frameOf(doc);
+      if (!frame) break;
+      const f = frame.getBoundingClientRect();
+      x += f.left + frame.clientLeft; y += f.top + frame.clientTop;
+      doc = frame.ownerDocument;
+    }
+    return x || y ? new DOMRect(r.x + x, r.y + y, r.width, r.height) : r;
+  }
   const within = (outer, el) => { for (; el; el = up(el)) if (el === outer) return true; return false; };
   function at(x, y) {
     let el = document.elementFromPoint(x, y);
-    for (let inner; el && (inner = shadow(el)?.elementFromPoint(x, y)) && inner !== el;) el = inner;
+    for (let inner; el; el = inner) {
+      const frame = el.matches(FRAMES) && framed(el), r = frame && el.getBoundingClientRect();
+      if (frame) { x -= r.left + el.clientLeft; y -= r.top + el.clientTop; }
+      inner = frame ? frame.elementFromPoint(x, y) : shadow(el)?.elementFromPoint(x, y);
+      if (!inner || inner === el) break;
+    }
     return el;
   }
 
@@ -92,12 +114,19 @@ globalThis.BugoblinDom ??= (() => {
     return null;
   }
   const texts = (el) => el.innerText.split("\n").map((t) => t.trim()).filter(Boolean);
+  // a form is known by its title or its first field: the rest of its words change with every answer
+  function titled({ node, alike }) {
+    if (!node.matches("form")) return null;
+    const first = (form) => { const field = [...form.elements].find((e) => isTypable(e) && visible(e)); return field && label(field); };
+    const mine = first(node), title = node.querySelector("h1,h2,h3,h4,h5,h6,legend")?.innerText.trim();
+    return title || (mine && alike.filter((form) => form.matches("form") && first(form) === mine).length < 2 ? mine : null);
+  }
   let named = new WeakMap(), namedAt = -Infinity;
   function context(el) {
     if (performance.now() - namedAt > 500) { named = new WeakMap(); namedAt = performance.now(); }
     if (!named.has(el)) {
-      const own = label(el), home = isTypable(el) ? null : card(el)?.node;
-      const said = `${el.getAttribute("aria-label") ?? ""} ${el.innerText}`, all = home ? texts(home).filter((t) => /\p{L}{2}/u.test(t)) : [];
+      const own = label(el), kept = isTypable(el) ? null : card(el), home = kept?.node, title = kept && titled(kept);
+      const said = `${el.getAttribute("aria-label") ?? ""} ${el.innerText}`, all = title ? [title] : home ? texts(home).filter((t) => /\p{L}{2}/u.test(t) && !(short(t) !== own && t.startsWith(`${own} `))) : [];
       // "View details for Blue mug" already says which one
       const clear = all.some((t) => t.length > 3 && said.includes(t) && short(t) !== own);
       named.set(el, clear ? "" : short(all.find((t) => short(t) !== own) ?? ""));
@@ -130,5 +159,5 @@ globalThis.BugoblinDom ??= (() => {
     return worst && selector(worst);
   }
 
-  return { SKIP, LEAVE, sleep, short, label, isTypable, visible, selector, all, roots, up, within, at, candidates, mouseOnly, lines, shown, still, snapshot, card, texts, context, kin, route, overflowing };
+  return { SKIP, LEAVE, sleep, short, label, isTypable, visible, selector, all, roots, up, box, within, at, candidates, mouseOnly, lines, shown, still, snapshot, card, texts, context, kin, route, overflowing };
 })();

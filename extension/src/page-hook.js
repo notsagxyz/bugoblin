@@ -1,14 +1,23 @@
 (() => {
   if (window.__bugoblinHook) return;
+  // frames report to the page they are in, except the copies he opens himself
+  const bus = (() => {
+    try {
+      for (let w = window; w !== window.top; w = w.parent) if (!w.frameElement || w.frameElement.getRootNode().host?.localName === "bugoblin-overlay") return null;
+      return window.top.document;
+    } catch { return null; }
+  })();
+  if (!bus) return;
   window.__bugoblinHook = true;
 
   // what breaks while the page loads waits here until the goblin arrives
-  let early = [];
+  let early = window.top.__bugoblinHeard ? null : [];
   const emit = (name, detail) => {
     if (early && early.length < 50) early.push([name, detail]);
-    else document.dispatchEvent(new CustomEvent(`bugoblin:${name}`, { detail }));
+    else bus.dispatchEvent(new CustomEvent(`bugoblin:${name}`, { detail }));
   };
-  document.addEventListener("bugoblin:ready", () => {
+  bus.addEventListener("bugoblin:ready", () => {
+    if (window === window.top) window.__bugoblinHeard = true;
     const waiting = early ?? [];
     early = null;
     for (const [name, detail] of waiting) emit(name, detail);
@@ -32,26 +41,37 @@
 
   // what he is breaking on purpose, and what may go wrong because of it
   let trick = null, broken = null;
+  const crashes = new Set();
   const onArm = (e) => {
     const next = JSON.parse(e.detail);
     if (next.mode !== "release") trick = { ...next, until: performance.now() + next.ms };
     else { trick?.release?.(); trick = broken = null; }
   };
-  document.addEventListener("bugoblin:arm", onArm);
+  bus.addEventListener("bugoblin:arm", onArm);
   const armed = (...modes) => trick && modes.includes(trick.mode) && performance.now() < trick.until;
   const fallout = (message, stack) => {
     if (!broken || performance.now() > broken.until) return false;
-    report("fragile", `When ${broken.what}, the page does not handle it: ${message}`, stack, `fragile ${broken.what}`);
+    // the same request failing in another way is not another bug
+    if (broken.first !== false) report("fragile", `When ${broken.what}, the page does not handle it: ${message}`, stack, `fragile ${broken.what}`);
+    if (broken.id) crashes.add(broken.id);
     return true;
   };
   const MINOR = /analytics|track|telemetry|metrics|beacon|collect|\/logs?\b|hot-update|__|sentry|segment\.|mixpanel|hotjar|backtrace|bugsnag|datadog|posthog|doubleclick|googletagmanager|facebook\./i;
   const sabotage = (method, url) => {
-    if (!armed("error", "offline") || MINOR.test(url) || (trick.url && trick.url !== url)) return null;
-    broken = { what: `${method} ${url} fails`, until: performance.now() + 1500 };
+    if (!armed("error", "offline", "expired") || MINOR.test(url) || (trick.url && trick.url !== url)) return null;
+    const id = `${method} ${url}`, expired = trick.mode === "expired";
+    broken = { id, what: expired ? `the session runs out and ${id} answers 401` : `${id} fails`, first: !(expired && crashes.has(id)), until: performance.now() + 1500 };
     tell("sabotaged", { method, url });
     return trick.mode;
   };
+  const FAILS = { error: [503, "Service Unavailable", '{"error":"Service unavailable"}'], expired: [401, "Unauthorized", '{"error":"Unauthorized"}'] };
   const hold = (method, url, address) => {
+    if (armed("slow") && trick.method === method && trick.url === url) {
+      const { wait } = trick;
+      tell("reply", trick.held ? "more" : "held");
+      trick.held = true;
+      return new Promise((r) => setTimeout(r, wait));
+    }
     if (!armed("race") || method !== "GET" || url !== trick.url || trick.first) return null;
     trick.first = address;
     const mine = trick;
@@ -90,7 +110,7 @@
 
   let probe = null;
   const onTyped = (e) => { probe = JSON.parse(e.detail); };
-  document.addEventListener("bugoblin:typed", onTyped);
+  bus.addEventListener("bugoblin:typed", onTyped);
 
   function* leaves(value, key = "", depth = 0) {
     if (value && typeof value === "object") {
@@ -106,11 +126,11 @@
   };
   const simple = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
   // a bare 6 could be anyone's id, so a common value only counts under the field's own name
+  const called = (key, names) => { const k = simple(key); return k.length > 1 && names.map(simple).some((n) => n.length > 1 && (n.includes(k) || k.includes(n))); };
   const carries = (body, { value, names }) => entries(body).some(([key, v]) => {
     if (v instanceof File) return v.name === value;
     if (typeof v === "object" && v !== null) return false;
-    const text = String(v), k = simple(key);
-    const named = k.length > 1 && names.map(simple).some((n) => n.length > 1 && (n.includes(k) || k.includes(n)));
+    const text = String(v), named = called(key, names);
     if (!value.trim()) return named && !text.trim();
     const day = /^\d{4}-\d\d-\d\d/.test(value) && Math.abs(Date.parse(text) - Date.parse(value)) < 864e5;
     const same = text === value || day || (text.trim() !== "" && Number(text) === Number(value));
@@ -118,6 +138,10 @@
   });
   const accepted = (method, url, body, sent) => {
     if (!sent || /^(GET|HEAD|OPTIONS)$/.test(method) || MINOR.test(url)) return;
+    if (sent.comma) {
+      const hit = entries(body).find(([k, v]) => called(k, sent.names) && (v === null || sent.comma.includes(Number(v))));
+      return hit && tell("took", hit[1] === null ? "nothing" : String(hit[1]));
+    }
     if (sent.pair?.any) return tell("took", `${method} ${url}`);
     if (!carries(body, sent)) return;
     if (sent.pair) return sent.pair.value === null || carries(body, sent.pair) ? tell("took", `${method} ${url}`) : undefined;
@@ -147,7 +171,7 @@
     } catch {}
   };
   const onMember = () => { member = true; for (const w of waiting.splice(0)) again(w); };
-  document.addEventListener("bugoblin:member", onMember);
+  bus.addEventListener("bugoblin:member", onMember);
   const answer = (method, url, address, text, headers) => {
     if (method !== "GET" || text.length > 1e6) return;
     if (!tried.has(`secret ${url}`) && facts(text).some(([k, v]) => /^(password|passwd|pwd|password_?hash|contrasena)$/i.test(k) && v.length > 5 && !/^\*+$/.test(v))) {
@@ -162,6 +186,9 @@
     if (member || secret.length) setTimeout(() => again(job), 300); else waiting.push(job);
   };
 
+  let authed = false;
+  const sniff = (headers) => { if (!authed && Object.keys(headers).some((h) => /^authorization$|session|auth-?token/i.test(h))) { authed = true; tell("authed"); } };
+
   const calls = new Map();
   const countCalls = (method, address) => {
     const id = `${method} ${address}`, now = performance.now();
@@ -174,7 +201,7 @@
   const recent = new Map();
   // two buttons that send the same thing are not a double submit
   const onPress = () => recent.clear();
-  document.addEventListener("bugoblin:pressing", onPress);
+  bus.addEventListener("bugoblin:pressing", onPress);
   const sawRequest = (method, url, body) => {
     if (/^(GET|HEAD|OPTIONS)$/i.test(method) || MINOR.test(url)) return;
     const id = `${method} ${url} ${typeof body === "string" ? body : ""}`;
@@ -209,7 +236,7 @@
     const code = log.length === 3 && more.find((c) => log.every((m) => m.includes(c)));
     if (code) report("leak", `Every click on "${name}" starts another timer, and ${running[code]} are running now`, code, `leak ${name}`);
   };
-  document.addEventListener("bugoblin:settled", onSettled);
+  bus.addEventListener("bugoblin:settled", onSettled);
 
   const original = {
     setItem: Storage.prototype.setItem, setInterval: window.setInterval, clearInterval: window.clearInterval, abort: XMLHttpRequest.prototype.abort, header: XMLHttpRequest.prototype.setRequestHeader,
@@ -228,12 +255,14 @@
       if (failure) {
         await new Promise((r) => setTimeout(r, 60));
         if (failure === "offline") throw new TypeError("Failed to fetch");
-        return new Response('{"error":"Service unavailable"}', { status: 503, statusText: "Service Unavailable", headers: { "content-type": "application/json" } });
+        const [status, statusText, body] = FAILS[failure];
+        return new Response(body, { status, statusText, headers: { "content-type": "application/json" } });
       }
       const wait = hold(method, url, address);
       if (wait) { await wait; if (signal?.aborted) { tell("reply", "late"); throw signal.reason; } }
       countCalls(method, address);
       asked(method, url, address);
+      sniff(Object.fromEntries(new Headers(init?.headers ?? input?.headers)));
       const id = sawRequest(method, url, init?.body);
       const counts = !MINOR.test(url);
       if (counts) tell("sent");
@@ -261,7 +290,14 @@
       const info = this.__bugoblin;
       if (info) {
         if (!info.held) {
-          if (sabotage(info.method, info.url)) {
+          const failure = sabotage(info.method, info.url), [status, statusText, answer] = FAILS[failure] ?? [];
+          if (status) {
+            original.open.call(this, "GET", `data:application/json,${encodeURIComponent(answer)}`, true);
+            for (const [name, value] of [["status", status], ["statusText", statusText]]) Object.defineProperty(this, name, { configurable: true, get: () => this.readyState < 2 ? 0 : value });
+            this.addEventListener("loadend", () => { delete this.status; delete this.statusText; });
+            return original.send.call(this);
+          }
+          if (failure) {
             // port 9 is blocked by the browser, so this fails like a dead connection
             original.open.call(this, info.method, "http://127.0.0.1:9/", true);
             return original.send.call(this);
@@ -276,6 +312,7 @@
         const sent = probe;
         countCalls(info.method, info.address);
         asked(info.method, info.url, info.address);
+        sniff(info.headers);
         const id = sawRequest(info.method, info.url, body);
         if (!MINOR.test(info.url)) tell("sent");
         this.addEventListener("loadend", () => tell("answered"), { once: true });
@@ -347,16 +384,19 @@
   };
   apply(patched);
 
-  document.addEventListener("bugoblin:stop", () => {
+  const stop = () => {
     window.removeEventListener("error", onError, true);
     window.removeEventListener("unhandledrejection", onRejection);
-    document.removeEventListener("bugoblin:typed", onTyped);
-    document.removeEventListener("bugoblin:arm", onArm);
-    document.removeEventListener("bugoblin:pressing", onPress);
-    document.removeEventListener("bugoblin:member", onMember);
-    document.removeEventListener("bugoblin:settled", onSettled);
+    bus.removeEventListener("bugoblin:typed", onTyped);
+    bus.removeEventListener("bugoblin:arm", onArm);
+    bus.removeEventListener("bugoblin:pressing", onPress);
+    bus.removeEventListener("bugoblin:member", onMember);
+    bus.removeEventListener("bugoblin:settled", onSettled);
     trick?.release?.();
     apply(original, patched);
-    window.__bugoblinHook = false;
-  }, { once: true });
+    window.__bugoblinHook = window.__bugoblinHeard = false;
+  };
+  bus.addEventListener("bugoblin:stop", stop, { once: true });
+  // what is left of a frame that went away should not keep listening
+  if (window !== window.top) window.addEventListener("pagehide", () => { stop(); bus.removeEventListener("bugoblin:stop", stop); }, { once: true });
 })();

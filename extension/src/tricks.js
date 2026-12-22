@@ -1,12 +1,14 @@
 // each trick says what it can be played on right now, and plays it once per target
 globalThis.BugoblinTricks ??= (() => {
-  const { SKIP, sleep, short, label, visible, all: every, candidates, lines, shown, still, snapshot, route } = globalThis.BugoblinDom;
+  const { SKIP, sleep, short, label, visible, box, all: every, candidates, lines, shown, still, snapshot, route } = globalThis.BugoblinDom;
   const { complains, praises, regrets, waits, files, fits, strangeAddresses } = globalThis.BugoblinProbes;
-  const { clash, saved } = globalThis.BugoblinForms;
+  const { clash, saved, tabs } = globalThis.BugoblinForms;
+  const { cart, coupon, comma } = globalThis.BugoblinShop;
   const { search } = globalThis.BugoblinLists;
 
   const arm = (detail) => document.dispatchEvent(new CustomEvent("bugoblin:arm", { detail: JSON.stringify(detail) }));
   // the same button may say something else by now
+  const left = (run) => run.end - performance.now();
   const first = (run, targets, name) => {
     const all = targets.size ? candidates() : [];
     for (const [id, { el: known }] of targets) {
@@ -60,6 +62,8 @@ globalThis.BugoblinTricks ??= (() => {
     },
     // twenty links that load the same list only need to fail once
     pick(run) {
+      // without a login there is no session to lose
+      if (mode === "expired" && (!run.member || left(run) > run.total * 0.5 || left(run) < 5000 || (run.plays.get(mode) ?? 0) > 1)) return null;
       const able = [...run.askers].filter(([, a]) => !run.failing.has(`${a.method} ${a.url}`) && (a.method !== "GET" || (mode === "error" && !run.played.has(`${mode} GET ${a.url}`))));
       return first(run, new Map(able.sort(([, a], [, b]) => (a.method === "GET") - (b.method === "GET"))), mode);
     },
@@ -70,44 +74,95 @@ globalThis.BugoblinTricks ??= (() => {
       const { lead } = run.askers.get(id);
       run.fillAround(el, lead);
       await run.walk(el);
+      await run.rest();
       if (run.stopped || !el.isConnected || el.disabled) return;
       const before = new Set(shown().map(still)), marks = new Map(lines().map((l) => [l.owner, l.owner.firstChild])), spoken = run.spoken, flags = document.querySelectorAll("[aria-invalid=true]").length;
-      const button = label(el);
+      const button = label(el), answered = `${mode === "expired" ? "expired " : ""}`;
       run.sabotage = null;
       run.retried = false;
       run.crashed = false;
-      await run.step(`${mode === "offline" ? "Cut the connection" : "Make the server fail"} and click "${label(el)}"`);
+      if (mode === "expired" && !run.guard()) return;
+      await run.step(`${{ offline: "Cut the connection", error: "Make the server fail", expired: "End the session" }[mode]} and click "${label(el)}"`);
       arm({ mode, ms: 500 });
       await run.click(el, true);
       // the same words written again count as an answer too
       const fresh = new Set(), look = () => {
         for (const { owner, line } of lines()) if (visible(owner) && (!before.has(still(line)) || (marks.has(owner) && marks.get(owner) !== owner.firstChild))) fresh.add(line);
       };
-      await sleep(450); look();
-      await sleep(550); look();
+      // some messages are gone in a blink
+      for (let i = 0; i < 10; i++) { await sleep(100); look(); }
       const hit = run.sabotage, press = run.press;
+      // some buttons sleep for a moment after each press, so nothing sent deserves one more try
+      if (!hit && !run.played.has(`${mode} again ${id}`)) { run.played.add(`${mode} again ${id}`); run.played.delete(`${mode} ${id}`); }
       if (!hit || run.retried || run.stopped) return;
-      const name = `${hit.method} ${hit.url}`, when = `When ${name} fails`;
+      const name = `${hit.method} ${hit.url}`, when = mode === "expired" ? `When the session runs out and ${name} answers 401` : `When ${name} fails`;
+      // failing in the same way for another reason is one bug, not two
+      const notice = (bug) => {
+        const known = `${bug.kind} ${name}`;
+        if (mode === "expired" && run.faults.has(known)) return;
+        run.faults.add(known);
+        run.notice(mode === "expired" ? { ...bug, key: `expired ${bug.key}` } : bug);
+      };
       const busy = () => el.isConnected && (el.disabled || el.getAttribute("aria-busy") === "true") ? `"${button}" stays disabled` :
         (shown().find((l) => !before.has(still(l)) && waits(l)) ?? "").replace(/^(.+)$/, 'the page stays on "$1"');
       if (busy()) {
         await sleep(2000);
         const forever = busy();
         if (run.retried || run.stopped) return;
-        if (forever) return run.notice({ kind: "stuck", message: `${when}, ${forever}`, key: `stuck ${name} ${label(el)}` });
+        if (forever) return notice({ kind: "stuck", message: `${when}, ${forever}`, key: `stuck ${name} ${label(el)}` });
         look();
       }
       const news = [...fresh], cheer = news.find((l) => praises(l));
       const told = news.length > 0 || run.spoken !== spoken || document.querySelectorAll("[aria-invalid=true]").length !== flags;
       if (cheer && !news.some((l) => l !== cheer && complains(l))) {
-        run.notice({ kind: "lie", message: `${when}, the page still says "${short(cheer, 60)}"`, key: `lie ${name} ${id}` });
-      } else if (told) run.vocal.add(`${name} ${id}`);
-      else if (!run.crashed && !run.vocal.has(`${name} ${id}`) && hit.method !== "GET" && !shown().some(regrets)) {
-        run.notice({ kind: "silent", message: `${when}, the page says nothing`, detail: `After pressing "${label(el)}"`, key: `${name} ${id}` });
+        notice({ kind: "lie", message: `${when}, the page still says "${short(cheer, 60)}"`, key: `lie ${name} ${id}` });
+      } else if (told) run.vocal.add(`${answered}${name} ${id}`);
+      else if (!run.crashed && !run.vocal.has(`${answered}${name} ${id}`) && hit.method !== "GET" && !shown().some(regrets)) {
+        notice({ kind: "silent", message: `${when}, the page says nothing`, detail: `After pressing "${label(el)}"`, key: `${name} ${id}` });
       }
       run.lost(press, `${name} failed`);
     }
   });
+
+  // the answer takes two seconds, like on a train
+  const slow = {
+    name: "slow",
+    async recall(run, move) {
+      const el = await run.seek(move);
+      if (el && !run.askers.has(run.id(el))) run.askers.set(run.id(el), { method: move.method, url: move.url, el });
+      return el && { el, id: run.id(el) };
+    },
+    pick(run) {
+      if (left(run) < 7000 || (run.plays.get("slow") ?? 0) >= run.total / 24000) return null;
+      return first(run, new Map([...run.askers].filter(([, a]) => !run.failing.has(`${a.method} ${a.url}`)).sort(([, a], [, b]) => (a.method === "GET") - (b.method === "GET"))), "slow");
+    },
+    async play(run, { el, id }) {
+      run.played.add(`slow ${id}`);
+      const { method, url, lead } = run.askers.get(id), name = label(el), seen = run.replies = new Set();
+      run.fillAround(el, lead);
+      await run.walk(el);
+      await sleep(250);
+      await run.rest();
+      if (run.stopped || !el.isConnected || el.disabled) return;
+      await run.step(`Slow down the connection and click "${name}"`);
+      const { signs, spoken } = run, here = location.href;
+      arm({ mode: "slow", ms: 1800, wait: 2200, method, url });
+      await run.click(el, true);
+      for (let i = 0; i < 15 && !seen.has("held"); i++) await sleep(40);
+      if (!seen.has("held") || run.stopped) return;
+      await sleep(900);
+      if (run.stopped) return;
+      const still = run.signs === signs && run.spoken === spoken && location.href === here;
+      if (method !== "GET" && el.isConnected && !el.disabled && !el.matches("[aria-disabled=true],[aria-busy=true]") && visible(el)) {
+        await run.click(el, true);
+        await sleep(250);
+        if (seen.has("more")) run.notice({ kind: "duplicate", message: `Pressing "${name}" again while it is still sending sends ${method} ${url} twice`, detail: "The first answer was two seconds away.", key: `${method} ${url}` });
+      }
+      if (still) run.notice({ kind: "slow", message: `On a slow connection "${name}" gives no sign that anything is happening`, detail: `${method} ${url} took two seconds, and the page did not change in the first one.`, key: "slow" });
+      for (let i = 0; i < 20 && run.flying && !run.stopped; i++) await sleep(100);
+      await sleep(1400);
+    }
+  };
 
   const full = {
     name: "full",
@@ -210,14 +265,13 @@ globalThis.BugoblinTricks ??= (() => {
       fire(el, "dragstart");
       await sleep(40);
       for (const type of ["dragenter", "dragover"]) fire(onto, type);
-      await run.sprite.goTo(onto.getBoundingClientRect());
+      await run.sprite.goTo(box(onto));
       fire(onto, "drop");
       fire(el, "dragend");
       await sleep(150);
     }
   };
 
-  const left = (run) => run.end - performance.now();
   const address = {
     name: "address",
     recall: (run, { what, to, key }) => ({ what, href: to, key }),
@@ -247,5 +301,5 @@ globalThis.BugoblinTricks ??= (() => {
     }
   };
 
-  return [clash, saved, back, search, failing("error"), upload, race, failing("offline"), address, full, reload, drag];
+  return [clash, saved, back, search, cart, coupon, comma, failing("error"), slow, tabs, upload, race, failing("offline"), failing("expired"), address, full, reload, drag];
 })();

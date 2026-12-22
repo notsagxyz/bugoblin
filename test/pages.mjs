@@ -40,16 +40,16 @@ export const pages = {
       <label>Day <input name="day" type="date" min="2030-01-01"></label><label><input type="checkbox" required> I agree</label><button>Book</button> <span id="booked"></span></form>
     <form id="order" novalidate><label>Boxes <input name="boxes" type="number" min="0" max="100" value="1"></label><button>Order</button> <span id="problem"></span></form>
     <p><input id="hours" type="number" min="0" max="40" aria-label="Hours"><button id="quote">Get quote</button> <output id="price"></output></p>
-    <form id="join" novalidate><input name="nick" placeholder="Nickname"><button>Join</button></form>
+    <form id="join" novalidate><input name="nick" placeholder="Nickname"><button>Join</button> <span id="nicks"></span></form>
     <p><input id="stock" type="number" min="0" max="10" aria-label="Stock"><button id="set">Set stock</button> <output id="left"></output></p>
     <input type="range" min="0" max="10" aria-label="Volume">
     <p id="terms">Discount -$5.00 for members. A setting is undefined until you save it.</p><code>NaN</code>
     <script>${send}
       tab.onclick = (e) => { e.preventDefault(); };
-      book.onsubmit = async (e) => { e.preventDefault(); if (book.busy) return; book.busy = true; const r = await send("/ok", Object.fromEntries(new FormData(book))).catch(() => ({})); setTimeout(() => { book.busy = false; }, 600); booked.textContent = r.ok ? "Booked" : "Try again"; };
-      order.onsubmit = async (e) => { e.preventDefault(); if (order.busy) return; order.busy = true; const r = await send("/strict", { boxes: Number(order.boxes.value) }).catch(() => ({})); problem.textContent = r.ok ? "Ordered" : r.status === 422 ? "Boxes must be between 0 and 100, not " + order.boxes.value : "We could not reach the shop"; setTimeout(() => { order.busy = false; }, 600); };
+      book.onsubmit = async (e) => { e.preventDefault(); if (book.busy) return; book.busy = true; booked.textContent = "Booking"; const r = await send("/ok", Object.fromEntries(new FormData(book))).catch(() => ({})); setTimeout(() => { book.busy = false; }, 600); booked.textContent = r.ok ? "Booked" : "Try again"; };
+      order.onsubmit = async (e) => { e.preventDefault(); if (order.busy) return; order.busy = true; problem.textContent = "Ordering"; const r = await send("/strict", { boxes: Number(order.boxes.value) }).catch(() => ({})); problem.textContent = r.ok ? "Ordered" : r.status === 422 ? "Boxes must be between 0 and 100, not " + order.boxes.value : "We could not reach the shop"; setTimeout(() => { order.busy = false; }, 600); };
       quote.onclick = () => { const h = hours.valueAsNumber; price.textContent = h >= 0 && h <= 40 ? "$" + (Math.abs(h) * 20).toFixed(2) : "Pick 0 to 40 hours, " + hours.value + " is out of range"; };
-      join.onsubmit = async (e) => { e.preventDefault(); if (join.busy) return; join.busy = true; const r = await send("/refuse", { nick: join.nick.value }).catch(() => ({})); if (!r.ok) alert("That name is taken"); join.busy = false; };
+      join.onsubmit = async (e) => { e.preventDefault(); if (join.busy) return; join.busy = true; nicks.textContent = "Joining"; const r = await send("/refuse", { nick: join.nick.value }).catch(() => ({})); nicks.textContent = ""; if (!r.ok) alert("That name is taken"); join.busy = false; };
       stock.onchange = () => { stock.value = Math.min(10, Math.max(0, Math.round(stock.valueAsNumber || 0))); };
       set.onclick = () => { left.textContent = stock.value + " left"; };
     </script>`,
@@ -76,10 +76,10 @@ export const pages = {
       let n = 0;
       contact.onsubmit = async (e) => { e.preventDefault(); if (contact.busy) return; contact.busy = true; sent.textContent = "Sending"; const r = await send("/ok", { text: contact.text.value }).catch(() => ({})); sent.textContent = r.ok ? "Message sent" : "Your message was not sent, try again"; await wait(600); contact.busy = false; };
       pay.onclick = async () => { pay.disabled = true; pay.textContent = "Processing"; const r = await send("/ok?pay", {}).catch(() => ({})); await wait(500); paid.textContent = r.ok ? "Paid" : "The payment failed"; pay.disabled = false; pay.textContent = "Pay"; };
-      profile.onsubmit = async (e) => { e.preventDefault(); if (profile.busy) return; profile.busy = true; const r = await send("/ok?city", { city: profile.city.value }).catch(() => ({})); state.textContent = r.ok ? "City saved" : "Could not save the city"; if (r.ok) profile.reset(); await wait(600); profile.busy = false; };
+      profile.onsubmit = async (e) => { e.preventDefault(); if (profile.busy) return; profile.busy = true; state.textContent = "Saving"; const r = await send("/ok?city", { city: profile.city.value }).catch(() => ({})); state.textContent = r.ok ? "City saved" : "Could not save the city"; if (r.ok) profile.reset(); await wait(600); profile.busy = false; };
       refresh.onclick = async () => { for (let i = 0; i < 3; i++) { const r = await fetch("/ok?fresh").catch(() => null); if (r?.ok) { fresh.textContent = "Updated " + ++n; return; } await wait(700); } };
       draft.onclick = () => { try { localStorage.setItem("draft", "x"); draft.textContent = "Kept"; } catch { draft.textContent = "No room to keep it"; } };
-      vote.onclick = async () => { if (vote.busy) return; vote.busy = true; const r = await send("/ok?vote", {}).catch(() => ({})); if (!r.ok) alert("Your vote did not count"); await wait(600); vote.busy = false; };
+      vote.onclick = async () => { if (vote.busy) return; vote.busy = true; vote.textContent = "Voting"; const r = await send("/ok?vote", {}).catch(() => ({})); vote.textContent = "Vote"; if (!r.ok) alert("Your vote did not count"); await wait(600); vote.busy = false; };
     </script>`,
 
   states: `
@@ -146,8 +146,8 @@ export const pages = {
     <label style="cursor:pointer"><input type="checkbox"> Gift wrap</label>
     <p draggable="true" id="one">Card one</p><p draggable="true" id="two">Card two</p>
     <script>${send}${wait}
-      photo.onsubmit = async (e) => { e.preventDefault(); if (photo.busy) return; const f = photo.photo.files[0]; if (!f || !f.size || !f.type.startsWith("image/")) { up.textContent = "Please pick a picture"; return; } photo.busy = true; const r = await fetch("/ok?photo", { method: "POST", body: new FormData(photo) }).catch(() => ({})); up.textContent = r.ok ? "Uploaded" : "The upload failed"; await wait(600); photo.busy = false; };
-      login.onsubmit = async (e) => { e.preventDefault(); if (login.busy) return; login.busy = true; const r = await send("/ok?login", Object.fromEntries(new FormData(login))).catch(() => ({})); hello.textContent = r.ok ? "Welcome" : "We could not log you in"; await wait(600); login.busy = false; };
+      photo.onsubmit = async (e) => { e.preventDefault(); if (photo.busy) return; const f = photo.photo.files[0]; if (!f || !f.size || !f.type.startsWith("image/")) { up.textContent = "Please pick a picture"; return; } photo.busy = true; up.textContent = "Uploading"; const r = await fetch("/ok?photo", { method: "POST", body: new FormData(photo) }).catch(() => ({})); up.textContent = r.ok ? "Uploaded" : "The upload failed"; await wait(600); photo.busy = false; };
+      login.onsubmit = async (e) => { e.preventDefault(); if (login.busy) return; login.busy = true; hello.textContent = "Logging you in"; const r = await send("/ok?login", Object.fromEntries(new FormData(login))).catch(() => ({})); hello.textContent = r.ok ? "Welcome" : "We could not log you in"; await wait(600); login.busy = false; };
       todo.onkeydown = (e) => { if (e.key === "Enter" && todo.value.trim()) { tasks.replaceChildren(Object.assign(document.createElement("li"), { textContent: todo.value })); todo.value = ""; } };
       card.onclick = () => { card.textContent = "Blue mug, picked"; }; card.onkeydown = (e) => { if (e.key === "Enter") card.click(); };
       two.ondragover = (e) => e.preventDefault(); two.ondrop = () => { two.textContent = "Card one is here"; };
@@ -196,7 +196,7 @@ export const pages = {
     <script>
       const ask = (method, url, done) => { const x = new XMLHttpRequest(); x.open(method, url); x.onload = x.onerror = () => done(x); x.send(); return x; };
       let last, busy = false;
-      follow.onclick = () => { if (busy) return; busy = true; setTimeout(() => { busy = false; }, 600); ask("POST", "/ok", (x) => { state.textContent = x.status === 200 ? "Following" : "You are offline"; }); };
+      follow.onclick = () => { if (busy) return; busy = true; state.textContent = "One moment"; ask("POST", "/ok", (x) => { setTimeout(() => { busy = false; }, 600); state.textContent = x.status === 200 ? "Following" : "You are offline"; }); };
       q.oninput = () => { last?.abort(); last = ask("GET", "/search?q=" + encodeURIComponent(q.value), (x) => { found.textContent = x.status === 200 ? JSON.parse(x.responseText).join(", ") : "You are offline"; }); };
     </script>`,
 
@@ -232,6 +232,109 @@ export const pages = {
       customElements.define("x-note", class extends HTMLElement { connectedCallback() { const root = this.attachShadow({ mode: "open" }); root.innerHTML = "<button>Write a note</button> <span></span>"; let k = 0; root.firstChild.onclick = () => { root.lastChild.textContent = ++k + " notes"; }; } });
     </script>`,
 
+  cart: `
+    <h1>Your cart</h1>
+    <ul id="rows"></ul>
+    <p>Total <b id="sum"></b></p>
+    <p>Mugs week! Use the code MUGS15 before Sunday.</p>
+    <p><input id="code" placeholder="Coupon code"><button id="use">Apply</button> <span id="said"></span></p>
+    <script>
+      const all = [["Red mug", 20, 1], ["Blue mug", 30, 1]]; let off = 1;
+      const draw = () => { sum.textContent = "$" + (all.reduce((s, [, p]) => s + p, 0) * off).toFixed(2); };
+      rows.innerHTML = all.map(([n, p, q], i) => '<li>' + n + ' <b>$' + p + '.00</b> <label>Quantity <input type="number" name="quantity" min="1" max="9" value="' + q + '" data-i="' + i + '"></label></li>').join("");
+      rows.onchange = (e) => { all[e.target.dataset.i][2] = Number(e.target.value); draw(); };
+      use.onclick = () => { if (code.value === "MUGS15") { off *= 0.85; said.textContent = "15% off"; } else said.textContent = "That code is not valid"; draw(); };
+      draw();
+    </script>`,
+  "careful-cart": `
+    <h1>Your cart</h1>
+    <ul id="rows"></ul>
+    <table><tr><td>Subtotal</td><td id="sub"></td></tr><tr><td>Discount</td><td id="less"></td></tr><tr><td>Shipping</td><td>$5.00</td></tr><tr><td>Total</td><td id="sum"></td></tr></table>
+    <p>Mugs week! Use the code MUGS15 before Sunday.</p>
+    <p><input id="code" placeholder="Coupon code"><button id="use">Apply</button> <span id="said"></span></p>
+    <form id="fresh"><h2>Sell yours</h2><label>Mug <input name="mug" type="text"></label><label>Asking price <input name="price" type="text" inputmode="decimal"></label><button>Put it up</button> <span id="listed"></span></form>
+    <script>
+      const all = [["Red mug", 1999, 1], ["Blue mug", 3000, 1]]; let used = false;
+      const cash = (c) => "$" + (c / 100).toFixed(2);
+      const draw = () => { const s = all.reduce((t, [, p, q]) => t + p * q, 0), d = used ? Math.round(s * 0.15) : 0; sub.textContent = cash(s); less.textContent = "-" + cash(d); sum.textContent = cash(s - d + 500);
+        rows.innerHTML = all.map(([n, p, q], i) => '<li>' + n + ' <b>' + cash(p) + '</b> <button data-i="' + i + '" data-by="-1" aria-label="Decrease ' + n + '">-</button> <span>' + q + '</span> <button data-i="' + i + '" data-by="1" aria-label="Increase ' + n + '">+</button></li>').join(""); };
+      rows.onclick = (e) => { const { i, by } = e.target.dataset; if (!by) return; const next = all[i][2] + Number(by); if (next < 1 || next > 9) { said.textContent = "Between 1 and 9 of each"; return; } all[i][2] = next; draw(); };
+      use.onclick = () => { said.textContent = code.value !== "MUGS15" ? "That code is not valid" : used ? "You already used that code" : "15% off"; if (code.value === "MUGS15") used = true; draw(); };
+      fresh.onsubmit = (e) => { e.preventDefault(); const n = Number(fresh.price.value.trim().replace(",", ".")); listed.textContent = fresh.mug.value.trim() && fresh.price.value.trim() && n > 0 && n < 1000 ? "Up for " + cash(Math.round(n * 100)) : "Please check the name and the price"; };
+      draw();
+    </script>`,
+  basket: `
+    <h1>Your basket</h1>
+    <ul id="rows"></ul>
+    <table><tr><td>Subtotal</td><td id="sub"></td></tr><tr><td>Shipping</td><td>$5.00</td></tr><tr><td>Total</td><td id="sum"></td></tr></table>
+    <p><input id="code" placeholder="Promo code"><button id="use">Redeem</button></p>
+    <form id="fresh"><h2>Sell yours</h2><label>Asking price <input name="price" type="text"></label><button>Put it up</button></form><p id="listed"></p>
+    <form id="tip"><label>Extra amount <input name="amount" type="text"></label><button>Leave a tip</button></form><p id="tipped"></p>
+    <script>${send}
+      const all = [["Red mug", 20, 1], ["Blue mug", 30, 1]]; let extra = 0, off = 0;
+      const draw = () => { const s = all.reduce((t, [, p, q]) => t + p * q, 0); sub.textContent = "$" + s + ".00"; sum.textContent = "$" + (s + extra - off) + ".00";
+        rows.innerHTML = all.map(([n, p, q], i) => '<li>' + n + ' <b>$' + p + '.00</b> <button data-i="' + i + '" data-by="-1" aria-label="Decrease ' + n + '">-</button> <span>' + q + '</span> <button data-i="' + i + '" data-by="1" aria-label="Increase ' + n + '">+</button></li>').join(""); };
+      rows.onclick = (e) => { const { i, by } = e.target.dataset; if (!by || all[i][2] + Number(by) < 1) return; all[i][2] += Number(by); extra += 5; draw(); };
+      use.onclick = () => { if (code.value) off = 10; draw(); };
+      fresh.onsubmit = (e) => { e.preventDefault(); listed.textContent = "Up for $" + Number(fresh.price.value.replace(/\\D/g, "")).toFixed(2); };
+      tip.onsubmit = async (e) => { e.preventDefault(); const r = await send("/ok", { amount: parseFloat(tip.amount.value) }).catch(() => ({})); tipped.textContent = r.ok ? "Thank you" : "It did not work, try again"; };
+      extra = 5; draw();
+    </script>`,
+  session: `
+    <h1>Diary</h1><a href="/logout">Log out</a>
+    <form id="entry"><label>Entry <input name="entry"></label><button>Save entry</button> <span id="said"></span></form>
+    <form id="mood"><label>Mood <input name="mood"></label><button>Send mood</button> <span id="felt"></span></form>
+    <script>${send} let at = 0;
+      entry.onsubmit = async (e) => { e.preventDefault(); if (Date.now() - at < 600) return; at = Date.now(); const r = await send("/ok", { entry: entry.entry.value }).catch(() => ({ status: 0 })); if (r.status !== 401) said.textContent = r.ok ? "Your entry is saved" : "It did not work, try again"; setTimeout(() => { said.textContent = ""; }, 900); };
+      mood.onsubmit = async (e) => { e.preventDefault(); if (Date.now() - at < 600) return; at = Date.now(); const r = await send("/ok?mood", { mood: mood.mood.value }).catch(() => ({ status: 0 })); if (r.status === 401) return localStorage.clear(); felt.textContent = r.ok ? "Your mood is saved" : "It did not work, try again"; setTimeout(() => { felt.textContent = ""; }, 900); };
+    </script>`,
+  "careful-session": `
+    <h1 id="top">Diary</h1><a href="/logout">Log out</a>
+    <form id="entry"><label>Entry <input name="entry"></label><button id="go">Save entry</button> <span id="said"></span></form>
+    <script>${send}
+      if (!localStorage.token) localStorage.token = "abc123";
+      entry.onsubmit = async (e) => { e.preventDefault(); if (go.disabled) return; go.disabled = true; said.textContent = "Saving"; const r = await send("/ok", { entry: entry.entry.value }).catch(() => ({ status: 0 })); setTimeout(() => { go.disabled = false; }, 600);
+        if (r.status === 401) { localStorage.removeItem("token"); history.pushState({}, "", "/careful-session?login"); top.innerHTML = "Please log in again"; entry.hidden = true; return; }
+        said.textContent = r.ok ? "Your entry is saved" : "It did not work, try again"; };
+      onpopstate = () => location.reload();
+    </script>`,
+  desk: `
+    <h1>Desk</h1>
+    <form id="add"><label>Task <input name="task" required></label><button>Add task</button></form><ul id="tasks" style="overflow-wrap:anywhere"></ul>
+    <form id="card"><label>Full name <input name="full" value="Mia Stone"></label><label>City <input name="town" value="Lima"></label><button>Save card</button> <span id="kept"></span></form>
+    <script>
+      const list = JSON.parse(localStorage.tasks ?? "[]"), draw = () => { tasks.replaceChildren(...list.map((t) => Object.assign(document.createElement("li"), { textContent: t }))); };
+      add.onsubmit = (e) => { e.preventDefault(); if (!add.task.value.trim()) return; list.push(add.task.value); localStorage.setItem("tasks", JSON.stringify(list)); add.reset(); draw(); };
+      const mine = JSON.parse(localStorage.card ?? "null"); if (mine) { card.full.value = mine.full; card.town.value = mine.town; }
+      card.onsubmit = (e) => { e.preventDefault(); try { localStorage.setItem("card", JSON.stringify(Object.fromEntries(new FormData(card)))); kept.textContent = "Saved"; } catch { kept.textContent = "There is no room left to save"; } };
+      draw();
+    </script>`,
+  "careful-desk": `
+    <h1>Desk</h1>
+    <form id="add"><label>Task <input name="task" pattern=".*\\S.*" required></label><button>Add task</button> <span id="full"></span></form><ul id="tasks" style="overflow-wrap:anywhere"></ul>
+    <form id="card"><label>Full name <input name="full" value="Mia Stone"></label><label>City <input name="town" value="Lima"></label><button>Save card</button> <span id="kept"></span></form>
+    <script>
+      const read = () => JSON.parse(localStorage.tasks ?? "[]"), draw = () => { tasks.replaceChildren(...read().map((t) => Object.assign(document.createElement("li"), { textContent: t }))); };
+      add.onsubmit = (e) => { e.preventDefault(); try { localStorage.setItem("tasks", JSON.stringify([...read(), add.task.value])); full.textContent = ""; add.reset(); } catch { full.textContent = "There is no room left to save"; } draw(); };
+      let was = { full: "Mia Stone", town: "Lima" };
+      const show = () => { was = { ...was, ...JSON.parse(localStorage.card ?? "{}") }; for (const k in was) card[k].value = was[k]; };
+      card.onsubmit = (e) => { e.preventDefault(); const now = Object.fromEntries(new FormData(card)), changed = Object.fromEntries(Object.entries(now).filter(([k, v]) => v !== was[k])); try { localStorage.setItem("card", JSON.stringify({ ...JSON.parse(localStorage.card ?? "{}"), ...changed })); kept.textContent = "Saved"; was = now; } catch { kept.textContent = "There is no room left to save"; } };
+      addEventListener("storage", draw);
+      draw(); show();
+    </script>`,
+  night: `
+    <style>body{margin:0;background:#fff;color:#222}header{position:sticky;top:0;height:210px;background:#dde}.name{width:9rem}ul{display:flex;gap:8px;padding:0;list-style:none}li{width:180px;background:#eee;color:#222}.pay{height:32px;width:200px;font-size:1rem;overflow:hidden}@media(prefers-color-scheme:dark){body{background:#111;color:#eee}.note{color:#333}}</style>
+    <header><h1>Night shop</h1></header><p class="note">We open when the sun is down</p>
+    <ul><li><h2>Ana Diaz</h2></li><li><h2>Leo Paz</h2></li><li><h2>Eva Gil</h2></li></ul>
+    <button class="pay" onclick="this.nextSibling.textContent = 'Paid ' + ++n + ' times'">Pay for everything now</button><span></span>${tall}<script>let n = 0;</script>`,
+  "careful-night": `
+    <style>body{margin:0;background:#fff;color:#222}header{position:sticky;top:0;height:60px;background:#dde;color:#222}ul{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}li{width:180px;background:#eee;color:#222;overflow-wrap:anywhere}.pay{min-height:32px;font-size:1rem}@media(prefers-color-scheme:dark){body{background:#111;color:#eee}.note{color:#bbb}}</style>
+    <header><b>Night shop</b></header><p class="note">We open when the sun is down</p>
+    <ul><li><h2>Ana Diaz</h2></li><li><h2>Leo Paz</h2></li><li><h2>Eva Gil</h2></li></ul>
+    <button class="pay" onclick="this.nextSibling.textContent = 'Paid ' + ++n + ' times'">Pay for everything now</button><span></span>${tall}<script>let n = 0;</script>`,
+  frame: '<h1>Help</h1><p>Ask us anything</p><iframe src="/frame-inside" title="Chat" height="420" style="width:min(700px,100%)"></iframe>',
+  "careful-frame": '<h1>Help</h1><p>Ask us anything</p><iframe src="/careful-frame-inside" title="Chat" height="420" style="width:min(700px,100%)"></iframe>',
+
   covered: '<button>Buy</button><a href="#%zz">Odd</a><div style="position:fixed;inset:0;background:#fff">Loading</div>',
   crash: '<form action="/boom" method="post"><input name="q" placeholder="Search"><button>Go</button></form>',
 
@@ -263,7 +366,7 @@ export const pages = {
     <script>${send}
       const once = (form, out, act) => { form.onsubmit = async (e) => { e.preventDefault(); if (form.busy) return; form.busy = true; out.textContent = ""; try { out.textContent = await act(); } catch { out.textContent = "Could not reach the server"; } setTimeout(() => { form.busy = false; }, 600); }; };
       const day = (text) => { const [d, m, y] = text.split("/").map(Number); return new Date(y, m - 1, d); };
-      once(deal, made, async () => { if (!deal.tenant.value.trim()) return "Who is the tenant?"; if (deal.end_date.value <= deal.start_date.value) return "The contract has to end after it starts"; const r = await send("/ok?deal", Object.fromEntries(new FormData(deal))); return r.ok ? "Contract created" : "Could not create it, try again"; });
+      once(deal, made, async () => { if (!deal.tenant.value.trim()) return "Who is the tenant?"; if (deal.end_date.value <= deal.start_date.value) return "The contract has to end after it starts"; made.textContent = "Creating"; const r = await send("/ok?deal", Object.fromEntries(new FormData(deal))); return r.ok ? "Contract created" : "Could not create it, try again"; });
       once(trip, booked, async () => { const a = day(trip.desde.value), b = day(trip.hasta.value); return !(a < b) ? "La salida debe ser posterior a la entrada" : "Reserva guardada"; });
       keep.onclick = () => { const a = minPrice.value, b = maxPrice.value; kept.textContent = a === "" || b === "" || +a < 0 || +b < 0 ? "Both prices are needed, from 0 up" : +a > +b ? "The highest price is below the lowest" : "Saved"; };
       once(hours, set, async () => "Saved");
@@ -373,6 +476,10 @@ export const pages = {
 export const deeper = {
   "contract-joined": '<h1>Welcome aboard</h1><p>We sent you an email.</p><a href="/contract">Back to the agreements</a>',
   "careful-contract-joined": '<h1>Join</h1><p role="alert">The two emails do not match</p><a href="/careful-contract">Back to the agreements</a>',
+  "frame-inside": `<h2>Chat</h2><button id="call">Call me</button><form id="ask"><input name="question" placeholder="Question"><button>Ask</button></form><a href="/no-help">Old help</a>
+    <script>${send} call.onclick = () => { throw new Error("the chat is broken"); }; ask.onsubmit = (e) => { e.preventDefault(); send("/refuse", { q: ask.question.value }); };</script>`,
+  "careful-frame-inside": `<h2>Chat</h2><button id="call">Call me</button> <span id="said"></span><form id="ask"><input name="question" placeholder="Question"><button id="go">Ask</button> <span id="told"></span></form>
+    <script>${send} let n = 0; call.onclick = () => { said.textContent = "We will call you, you are number " + ++n; }; ask.onsubmit = async (e) => { e.preventDefault(); if (go.disabled) return; go.disabled = true; told.textContent = "Sending"; const r = await send("/refuse", { q: ask.question.value }).catch(() => ({})); setTimeout(() => { go.disabled = false; }, 600); told.textContent = "We could not take that question, try again"; };</script>`,
   "store-item": `<main id="mug"></main><a href="/store">Back to the store</a><script>${mugs} const [name, price] = mugs[new URLSearchParams(location.search).get("id")]; mug.innerHTML = "<h1>" + name + "</h1><p>$" + price + "</p>";</script>`,
   "careful-store-item": `<main id="mug"></main><a href="/careful-store">Back to the store</a><script>${mugs} const found = mugs[new URLSearchParams(location.search).get("id")]; mug.innerHTML = found ? "<h1>" + found[0] + "</h1><p>$" + found[1] + "</p>" : "<h1>We don't have that mug</h1>";</script>`,
   "store-about": '<h1>About us</h1><p>We sell mugs.</p><p>Subtotal: $50</p><ul><li>Red mug <b>$9</b></li><li>Blue mug <b>$30</b></li></ul><a href="/store">Store</a><script>throw new Error("the map did not load");</script>',
@@ -380,6 +487,12 @@ export const deeper = {
 };
 
 export const expected = {
+  cart: [["wrong", "The total stays at"], ["wrong", '"MUGS15" works twice']],
+  basket: [["wrong", "taking it away"], ["wrong", "does not exist and still lowers"], ["wrong", '"Asking price" reads 37,25 as'], ["wrong", '"Extra amount" reads 37,25 as 37']],
+  session: [["silent", "When the session runs out"], ["slow", "gives no sign"], ["duplicate", "again while it is still sending"]],
+  desk: [["overwrite", '"Add task" in two tabs'], ["overwrite", 'undoes what was saved in "Full name"']],
+  night: [["access", "In dark mode"], ["fit", "At 200% zoom"], ["fit", "letters twice as big"], ["fit", "A long name"]],
+  frame: [["exception", "the chat is broken"], ["silent", "/refuse returned 422"], ["link", "/no-help"]],
   person: [["limit", '"Age" is an age'], ["limit", '"Date of birth" can\'t be in the future']],
   catalog: [["wrong", "not when it is written in capitals"], ["wrong", 'Filtering by "Red" still shows'], ["wrong", "the same things as the page before"], ["open", "/api/customers"], ["secret", "sends passwords"]],
   notes: [["unsaved", '"Add note" is gone'], ["unsaved", '"Nickname" goes back to "Mia"'], ["wrong", '"Day" shows another day'], ["unsaved", '"Invite" is gone']],

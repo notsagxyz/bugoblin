@@ -1,6 +1,6 @@
 {
   "name": "bugoblin",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Let a goblin break your website before your users do.",
   "license": "MIT",
@@ -15,6 +15,7 @@
     "test:detect": "node test/detect.mjs",
     "test:navigation": "node test/navigation.mjs",
     "test:repeat": "node test/repeat.mjs",
+    "test:report": "node test/report.mjs",
     "test:site": "npm run site:build && node test/site.mjs && node test/site.mjs phone && node test/site.mjs small"
   },
   "devDependencies": {

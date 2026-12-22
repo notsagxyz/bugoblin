@@ -1,5 +1,5 @@
 globalThis.BugoblinChecks ??= (() => {
-  const { SKIP, short, label, isTypable, visible, selector, all: every, up, within, candidates, lines, card, texts, overflowing } = globalThis.BugoblinDom;
+  const { SKIP, short, label, isTypable, visible, selector, all: every, up, box, within, candidates, lines, card, texts, overflowing } = globalThis.BugoblinDom;
 
   const ctx = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
   const colors = new Map();
@@ -20,25 +20,34 @@ globalThis.BugoblinChecks ??= (() => {
   const ratio = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
 
   // null when there is a picture, a gradient or see-through layers behind the text
+  // an empty page is black when it asks for a dark scheme
+  const canvas = (doc) => {
+    const dark = doc.defaultView.matchMedia("(prefers-color-scheme: dark)").matches, scheme = getComputedStyle(doc.documentElement).colorScheme;
+    return /dark/.test(scheme) && (dark || !/light/.test(scheme)) ? [18, 18, 18] : [255, 255, 255];
+  };
   function backdrop(el, obstacles) {
-    const box = el.getBoundingClientRect();
+    const r = box(el);
     for (let node = el; node; node = up(node)) {
       const style = getComputedStyle(node);
       if (style.backgroundImage !== "none" || /absolute|fixed|sticky/.test(style.position) || Number(style.opacity) < 1 || style.mixBlendMode !== "normal") return null;
-      const [r, g, b, a] = rgba(style.backgroundColor);
+      const [red, green, blue, a] = rgba(style.backgroundColor);
       if (a > 0 && a < 255) return null;
       if (a || !up(node)) {
-        const over = obstacles.some(({ other, o }) => o.left < box.right && o.right > box.left && o.top < box.bottom && o.bottom > box.top && !within(other, el));
-        return over ? null : a ? [r, g, b] : [255, 255, 255];
+        const over = obstacles.some(({ other, o }) => o.left < r.right && o.right > r.left && o.top < r.bottom && o.bottom > r.top && !within(other, el));
+        return over ? null : a ? [red, green, blue] : canvas(node.ownerDocument);
       }
     }
   }
-  function faint() {
+  const isDark = (doc = document) => {
+    const paint = [doc.body, doc.documentElement].map((el) => el && rgba(getComputedStyle(el).backgroundColor)).find((c) => c?.[3] === 255);
+    return luminance(paint ?? canvas(doc)) < 0.18;
+  };
+  function faint(doc = document) {
     const found = [], looks = new Map();
-    const obstacles = every("*").filter((el) => el.localName !== "bugoblin-overlay").slice(0, 4000)
+    const obstacles = every("*", doc).filter((el) => el.localName !== "bugoblin-overlay").slice(0, 4000)
       .filter((el) => el.matches("img,video,canvas,svg,iframe") || /absolute|fixed|sticky/.test(getComputedStyle(el).position))
-      .map((other) => ({ other, o: other.getBoundingClientRect() })).filter(({ o }) => o.width);
-    for (const { owner, line } of lines()) {
+      .map((other) => ({ other, o: box(other) })).filter(({ o }) => o.width);
+    for (const { owner, line } of lines(doc)) {
       // rows of a table look alike, a few of each kind are enough
       const look = `${owner.localName} ${owner.className} ${owner.style.cssText} ${owner.parentElement?.className} ${owner.parentElement?.parentElement?.className}`;
       looks.set(look, (looks.get(look) ?? 0) + 1);
@@ -67,7 +76,8 @@ globalThis.BugoblinChecks ??= (() => {
     const fresh = (key, list, id) => list.filter((item) => { const k = `${key} ${id(item)}`; return !seen.has(k) && seen.add(k); });
     const bugs = [], add = (key, message, detail = "") => bugs.push({ kind: "access", key, message, detail });
     const dim = fresh("contrast", faint(), (d) => d.look);
-    if (dim.length) add("contrast", `"${short(dim[0].line)}" is hard to read: its contrast is ${dim[0].got.toFixed(1)} and it needs ${dim[0].need}`, listed(dim, (d) => `${d.got.toFixed(1)} of ${d.need}  ${short(d.line, 60)}`));
+    const dark = isDark();
+    if (dim.length) add(dark ? "contrast dark" : "contrast", `${dark ? "On a dark background, " : ""}"${short(dim[0].line)}" is hard to read: its contrast is ${dim[0].got.toFixed(1)} and it needs ${dim[0].need}`, listed(dim, (d) => `${d.got.toFixed(1)} of ${d.need}  ${short(d.line, 60)}`));
     const mute = fresh("alt", every("img").filter((i) => !i.hasAttribute("alt") && !i.closest("[aria-hidden=true],[role=presentation],[data-bugoblin-ignore]") && visible(i)), (i) => i.className || i.src);
     if (mute.length) add("alt", some(mute, (i) => `${file(i.currentSrc || i.src)} has no alt text`, (n) => `${n} images have no alt text`), listed(mute, (i) => i.currentSrc || i.src));
     const controls = fresh("name", every("button,a[href],input:not([type=hidden]),select,textarea,[role=button]").filter((el) => !el.matches(SKIP) && !el.closest("[aria-hidden=true]") && visible(el) && !named(el)), (el) => selector(el) + el.className);
@@ -103,19 +113,99 @@ globalThis.BugoblinChecks ??= (() => {
     return bugs;
   }
 
+  const own = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && /[\p{L}\p{N}]/u.test(n.data));
+  // text that does not fit in the box it is in
+  function clipped(doc) {
+    const view = doc.defaultView;
+    return new Set(every("*", doc).slice(0, 4000).filter((el) => {
+      if (!own(el) || el.closest("[aria-hidden=true],[data-bugoblin-ignore],[class*=sr-only],[class*=visually-hidden]") || !visible(el) || el.clientWidth < 20 || el.clientHeight < 10) return false;
+      const style = view.getComputedStyle(el), hides = /hidden|clip/.test(style.overflowY + style.overflowX);
+      if (style.textOverflow === "ellipsis" || style.webkitLineClamp !== "none" || !(hides || el.matches("button,[role=button],[class*=btn i],[class*=button i],[class*=badge i]"))) return false;
+      return el.scrollHeight > el.clientHeight + 6 || el.scrollWidth > el.clientWidth + 6;
+    }));
+  }
+  // what stays on the screen while the page scrolls
+  function cover(doc) {
+    const view = doc.defaultView, { clientWidth: w, clientHeight: h } = doc.documentElement;
+    const bars = every("*", doc).slice(0, 4000).filter((el) => {
+      if (!/fixed|sticky/.test(view.getComputedStyle(el).position) || !visible(el) || el.closest("dialog,[role=dialog]")) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > w * 0.8 && r.height < h * 0.95 && r.height > 0 && (Math.abs(r.top) < 3 || Math.abs(r.bottom - h) < 3);
+    });
+    const height = bars.reduce((sum, el) => sum + el.getBoundingClientRect().height, 0);
+    return height > h * 0.5 ? { el: bars[0], share: Math.round(height / h * 100) } : null;
+  }
+  const HOMES = "li,article,[role=listitem],[class*=card i],[class*=item i],[class*=product i],[class*=tile i]";
+  const LONG_NAME = "Maximiliana Wolfeschlegelsteinhausen";
+  function stretched(doc) {
+    const owners = [], count = new Map();
+    for (const { owner, line } of lines(doc)) {
+      const home = owner.closest(HOMES), parent = home?.parentElement;
+      if (!parent || owner.closest("nav,header,footer,button,[role=button],[role=tablist]") || !/^\p{L}[\p{L}\p{M}' -]{2,60}$/u.test(line) || !visible(owner) || owners.some((o) => o.home === home) || parent.children.length < 3 || (count.get(parent) ?? 0) > 1) continue;
+      count.set(parent, (count.get(parent) ?? 0) + 1);
+      owners.push({ owner, home, line });
+    }
+    const wide = !!overflowing(doc);
+    for (const { owner } of owners) {
+      const text = [...owner.childNodes].find((n) => n.nodeType === 3 && n.data.trim());
+      if (text) text.data = LONG_NAME;
+    }
+    const out = owners.find(({ owner, home }) => {
+      const range = doc.createRange();
+      range.selectNodeContents(owner);
+      for (let el = owner; el && el !== home.parentElement; el = el.parentElement) if (/hidden|clip|auto|scroll/.test(doc.defaultView.getComputedStyle(el).overflowX)) return false;
+      return range.getBoundingClientRect().right > home.getBoundingClientRect().right + 6;
+    });
+    return !owners.length ? null : !wide && overflowing(doc) ? { ...owners[0], wide: true } : out ?? null;
+  }
+  // a copy of the page in other conditions: dark mode, zoom, bigger letters and names nobody tried
+  async function views(doc, frame) {
+    const bugs = [], pause = (ms) => new Promise((r) => setTimeout(r, ms)), root = doc.documentElement;
+    const now = new Set(faint(doc).map((d) => d.line)), wasDark = isDark(doc);
+    // the one he has not seen yet, whichever this computer uses
+    const other = matchMedia("(prefers-color-scheme: dark)").matches ? "light" : "dark";
+    frame.style.colorScheme = other;
+    await pause(450);
+    const dim = isDark(doc) !== wasDark ? faint(doc).filter((d) => !now.has(d.line)) : [];
+    if (dim.length) bugs.push({ kind: "access", key: `dark ${dim[0].look}`, message: `In ${other} mode, "${short(dim[0].line)}" is hard to read: its contrast is ${dim[0].got.toFixed(1)} and it needs ${dim[0].need}`, detail: listed(dim, (d) => `${d.got.toFixed(1)} of ${d.need}  ${short(d.line, 60)}`) });
+    frame.style.colorScheme = "";
+    const { width, height } = frame.style;
+    frame.style.width = "640px"; frame.style.height = "360px";
+    await pause(250);
+    doc.scrollingElement.scrollTop = 300;
+    await pause(120);
+    const bar = cover(doc);
+    if (bar) bugs.push({ kind: "fit", key: `cover ${selector(bar.el)}`, message: `At 200% zoom, ${selector(bar.el)} covers ${bar.share}% of the screen`, detail: "It stays in place while the page scrolls, so there is little room left to read." });
+    doc.scrollingElement.scrollTop = 0;
+    frame.style.width = width; frame.style.height = height;
+    await pause(150);
+    const before = clipped(doc), size = parseFloat(getComputedStyle(root).fontSize);
+    root.style.setProperty("font-size", `${size * 2}px`, "important");
+    await pause(150);
+    const cut = [...clipped(doc)].filter((el) => !before.has(el));
+    if (cut.length) bugs.push({ kind: "fit", key: `cut ${selector(cut[0])}`, message: `With letters twice as big, "${short(cut[0].innerText)}" does not fit in its box`, detail: listed(cut, (el) => `${selector(el)}  ${short(el.innerText, 60)}`) });
+    root.style.removeProperty("font-size");
+    await pause(80);
+    const long = stretched(doc);
+    if (long) bugs.push({ kind: "fit", key: `long ${selector(long.owner)}`, message: long.wide ? `A long name in "${short(long.line)}" makes the page scroll sideways` : `A long name does not fit where "${short(long.line)}" is`, detail: `He tried it with "${LONG_NAME}".` });
+    return bugs;
+  }
+
   const MONEY = /^(?:[$€£¥]\s?\d[\d.,]*|\d[\d.,]*\s?[$€£¥¤])$/;
   const worth = (text) => {
     const n = text.replace(/[^\d.,]/g, "");
     // 1.299,00 and 1,299.00
     return Number(/,\d{1,2}$/.test(n) ? n.replace(/\./g, "").replace(",", ".") : n.replace(/,/g, ""));
   };
+  const SUMMARY = /^(sub|sub-|items? |grand |order |cart |estimated )?total\b|^(shipping|delivery|tax|vat|iva|discount|coupon|fees?|tip|env[ií]o|descuento)\b/i;
   // the products on the page: one price each, in the order people see them
   function shelf() {
     const groups = new Map();
     for (const { owner, line } of lines()) {
       if (!MONEY.test(line) || !visible(owner)) continue;
       const home = card(owner);
-      if (!home) continue;
+      // the lines under the products are not products
+      if (!home || SUMMARY.test(home.node.innerText.trim())) continue;
       const parent = home.node.parentElement;
       if (!groups.has(parent)) groups.set(parent, new Map());
       const items = groups.get(parent), item = items.get(home.node) ?? { node: home.node, prices: [] };
@@ -146,10 +236,44 @@ globalThis.BugoblinChecks ??= (() => {
     if (!said || !items.length && !all.some((l) => MONEY.test(l.line))) return [];
     const rows = items.length ? items : all.slice(0, at).filter((l) => MONEY.test(l.line)).map((l) => ({ node: l.owner.closest("[class*=item],tr,li") ?? l.owner, price: worth(l.line), money: l.line }));
     if (!rows.length) return [];
-    const amount = ({ node }) => Number(node.querySelector("input[type=number]")?.value ?? texts(node).find((t) => /^[x×]?\s?\d{1,3}$/.test(t))?.replace(/\D/g, "") ?? 1);
+    const amount = ({ node }) => Number(node.querySelector("input[type=number]")?.value ?? [...texts(node), ...[...node.querySelectorAll("*")].map((e) => e.textContent.trim())].find((t) => /^[x×]?\s?\d{1,3}$/.test(t))?.replace(/\D/g, "") ?? 1);
     const plain = rows.reduce((sum, r) => sum + r.price, 0), many = rows.reduce((sum, r) => sum + r.price * amount(r), 0), got = worth(said);
     if ([plain, many].some((s) => Math.abs(s - got) < 0.02)) return [];
     return [{ kind: "wrong", key: "total", message: `The subtotal says ${said}, but the items add up to ${many.toFixed(2)}`, detail: listed(rows, (r) => `${amount(r)} x ${r.money}`) }];
+  }
+  const SOME = /[-−]?\s?[$€£¥]\s?[-−]?\d[\d.,]*|[-−]?\d[\d.,]*\s?[$€£¥]/, FREE = /\bfree\b|gratis/i;
+  const signed = (text) => (/[-−]/.test(text) ? -1 : 1) * worth(text);
+  const EXTRAS = [[/ship|deliver|post|envio|tax|\bvat\b|\biva\b|fee|tip/i, 1], [/discount|coupon|promo|saving|descuento|cupon/i, -1]];
+  // what there is to pay
+  function bill() {
+    const all = lines().filter((l) => visible(l.owner) && !l.owner.closest("option"));
+    const at = all.findLastIndex((l) => /^(grand |order |cart |bag |estimated )?total\b(?! items)/i.test(l.line));
+    const line = at < 0 ? null : [all[at].line, all[at + 1]?.line, all[at + 2]?.line].find((l) => l && SOME.test(l));
+    if (!line) return null;
+    const text = line.match(SOME)[0];
+    return { text: text.trim(), value: signed(text), at, all };
+  }
+  // subtotal, shipping, tax and discount have to end up in the total
+  function sums() {
+    const pay = bill();
+    if (!pay) return [];
+    const from = pay.all.findLastIndex((l, i) => i < pay.at && /^(items? total|subtotal|sub-total)\b/i.test(l.line));
+    if (from < 0 || pay.at - from > 14) return [];
+    const parts = [];
+    for (let i = from; i < pay.at; i++) {
+      const { line } = pay.all[i];
+      const money = line.match(SOME)?.[0] ?? (FREE.test(line) ? "0" : null);
+      const name = line.replace(SOME, "").trim();
+      if (/\p{L}{2}/u.test(name) && !(FREE.test(name) && !SOME.test(line) && parts.at(-1)?.money === null)) parts.push({ name, money }); else if (money !== null && parts.at(-1)?.money === null) parts.at(-1).money = money;
+    }
+    let sum = 0;
+    for (const [i, { name, money }] of parts.entries()) {
+      const sign = i ? EXTRAS.find(([re]) => re.test(name.normalize("NFD")))?.[1] : 1;
+      if (!sign || money === null || /includ|incl\./i.test(name)) return [];
+      sum += sign * Math.abs(signed(money));
+    }
+    if (parts.length < 2 || Math.abs(sum - pay.value) < 0.02) return [];
+    return [{ kind: "wrong", key: "sums", message: `The total says ${pay.text}, but its parts add up to ${sum.toFixed(2)}`, detail: listed(parts, (p) => `${p.name}  ${p.money}`) }];
   }
   function samePicture() {
     const rows = new Map();
@@ -165,5 +289,5 @@ globalThis.BugoblinChecks ??= (() => {
     return [];
   }
 
-  return { ratio, scan, heavy, phone, order, total, samePicture };
+  return { ratio, isDark, views, bill, sums, scan, heavy, phone, order, total, samePicture };
 })();

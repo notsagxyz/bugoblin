@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { isLocalUrl } from "../extension/src/guard.js";
-import { fingerprint, plan, bugToMarkdown } from "../extension/src/bugs.js";
+import { fingerprint, plan, compare, bugToMarkdown } from "../extension/src/bugs.js";
 import "../extension/src/probes.js";
 
 const probes = globalThis.BugoblinProbes;
@@ -116,4 +116,17 @@ test("addresses are changed one part at a time", () => {
 });
 test("nothing he types can change a database", () => {
   for (const type of ["text", "email", "url", "tel"]) assert.doesNotMatch(probes.strange({ type }).join("\n"), /\b(drop|delete|insert|update|alter|truncate)\b/i);
+});
+test("a run is compared with the ones before", () => {
+  const run = (ids, reason = "finished", ignored = []) => ({ bugs: ids.map((id) => ({ id, message: id })), ignored: ignored.map((id) => ({ id })), startedAt: 5, reason });
+  const first = run(["a", "b"]), one = compare(undefined, first);
+  assert.equal(first.bugs[0].fresh, undefined, "nothing is new the first time");
+  const second = run(["b", "c"]), two = compare(one, second);
+  assert.deepEqual(second.bugs.map((b) => b.fresh), [false, true]);
+  assert.deepEqual(two.unseen.map((b) => b.id), ["a"]);
+  assert.deepEqual(compare(two, run(["b"], "stopped")).unseen, [], "a run that was cut short proves nothing");
+  assert.deepEqual(compare(two, run(["b"], "finished", ["a"])).unseen.map((b) => b.id), ["c"], "ignored is not missing");
+  let past = one;
+  for (let i = 0; i < 4; i++) past = compare(past, run([]));
+  assert.deepEqual(past.unseen, [], "it stops asking after a while");
 });

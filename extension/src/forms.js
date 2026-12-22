@@ -251,7 +251,7 @@ globalThis.BugoblinForms ??= (() => {
       if (!node.noValidate && elements(node).some((f) => f.willValidate && !f.validity.valid)) return;
       await run.step(`Type ${typed.join(" and ")}`);
       const field = text && (text.name || text.id), button = label(send);
-      const kept = { mark: text ? mark : null, field, name, old, button, dates, href: location.href };
+      const kept = { key, mark: text ? mark : null, field, name, old, button, dates, href: location.href };
       run.keeping = { ...kept, stage: "sent" };
       run.typed({ value: text ? mark : dates[0].value, name: name ?? dates[0].name, names: [field, name], rule: "has to stay", pair: { value: null } });
       const { no, news, said } = await submit(run, send);
@@ -282,7 +282,7 @@ globalThis.BugoblinForms ??= (() => {
     async arrive(run, status) {
       const kept = run.kept;
       run.kept = null;
-      if (status >= 400) return;
+      if (status >= 400 || kept.stage === "none") return;
       const { mark, field, old, edited, dates } = kept, input = () => field && every("input,textarea").find((f) => (f.name || f.id) === field);
       const there = () => shown().some((l) => l.includes(mark)) || input()?.value === mark;
       if (kept.stage === "sent") {
@@ -296,6 +296,7 @@ globalThis.BugoblinForms ??= (() => {
       }
       for (let i = 0; i < 18 && !run.stopped && !there(); i++) await sleep(150);
       if (run.stopped) return;
+      if (there() && mark && !kept.posted) run.lasting.add(kept.key);
       if (there()) return this.shifted(run, dates, lines().filter((l) => visible(l.owner) && l.owner.closest("tr,li,article")?.innerText.includes(mark)).map((l) => l.line));
       const now = new Set(shown()), same = kept.steady.filter((l) => now.has(l)).length;
       if (kept.steady.length && same < kept.steady.length * 0.8) return;
@@ -306,5 +307,66 @@ globalThis.BugoblinForms ??= (() => {
     }
   };
 
-  return { clash, saved };
+  // the same page open twice: does the one that saves last wipe what the other one saved?
+  const tabs = {
+    name: "tabs",
+    all: (run) => saved.all(run).filter((f) => f.text).map((f) => ({ ...f, key: f.key.replace("saved", "tabs") })),
+    recall(run, { key }) { return this.all(run).find((f) => f.key === key); },
+    pick(run) {
+      if (left(run) < 10000 || run.detour || (run.plays.get("tabs") ?? 0) >= run.total / 14000) return null;
+      return this.all(run).find((f) => run.lasting.has(f.key.replace("tabs", "saved")) && !run.played.has(f.key)) ?? null;
+    },
+    async play(run, target) {
+      try { await this.both(run, target); } finally { run.sprite.putPhoneAway(); run.keeping = null; run.typed(null); }
+    },
+    async both(run, { node, send, text, fields, key }) {
+      run.played.add(key);
+      const name = label(text), button = label(send), old = text.value.trim(), href = location.href, field = text.name || text.id;
+      const other = old && fields.find((f) => f !== text && f.value.trim() && f.matches("input[type=text],input:not([type]),textarea") && !dated(f) && !isNumeric(f));
+      if (old && !other) return;
+      await run.step("Open the same page in a second tab");
+      const doc = await run.sprite.tab(href);
+      if (!doc) return;
+      await sleep(600);
+      const twin = (el, d) => every(el.localName, d)[every(el.localName).indexOf(el)];
+      const there = { text: twin(text, doc), send: twin(send, doc), other: other && twin(other, doc) };
+      if (!there.text || !there.send || (other && !there.other) || label(there.text) !== name || label(there.send) !== button) return;
+      const [mine, theirs] = [`Goblin ${word()}`, `Goblin ${word()}`];
+      await prepare(run, node);
+      const was = old && there.text.value;
+      if (!await put(run, text, mine) || !send.isConnected || send.disabled) return;
+      await run.step(`Type "${mine}" into "${name}"`);
+      run.keeping = { mark: null, dates: [], old: "", stage: "none" };
+      run.typed({ value: mine, name, names: [field, name], rule: "has to stay", pair: { value: null } });
+      const { no, said } = await submit(run, send);
+      run.typed(null);
+      if (no || !(run.took || run.savedAt || said.some((l) => praises(l)))) return;
+      if (!there.text.isConnected || !there.send.isConnected) Object.assign(there, { text: every("input,textarea", doc).find((f) => (f.name || f.id) === field), send: every(send.localName, doc).find((b) => label(b) === button) });
+      if (!there.text || !there.send) return;
+      // a page that hears about the change and catches up is doing its job
+      if (old && there.text.value !== was) return;
+      const target = old ? there.other : there.text, seen = new Set(lines(doc).map((l) => l.line));
+      for (const f of there.text.form ? [...there.text.form.elements] : []) if (f !== target && isTypable(f) && f.required && !f.value) run.write(f, sane(f));
+      await run.step(`Type "${theirs}" into "${label(target)}" in the second tab, and click "${button}" there`);
+      await run.sprite.goTo({ left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 });
+      run.write(target, theirs);
+      await sleep(60);
+      if (there.send.disabled) return;
+      there.send.click();
+      await sleep(900);
+      if (run.stopped || lines(doc).some((l) => visible(l.owner) && !seen.has(l.line) && (objects(l.line) || regrets(l.line)))) return;
+      const after = await run.sprite.tab(href);
+      if (!after) return;
+      const input = (id) => every("input,textarea", after).find((f) => (f.name || f.id) === id);
+      const has = (mark) => lines(after).some((l) => l.line.includes(mark)) || every("input,textarea", after).some((f) => f.value === mark);
+      for (let i = 0; i < 16 && !run.stopped && !has(theirs); i++) await sleep(150);
+      await sleep(250);
+      if (run.stopped || !has(theirs) || has(mine)) return;
+      const detail = `He opened the page twice. In the first tab he saved "${mine}", and then in the second one "${theirs}". Only the second is left.`;
+      if (!old) return run.notice({ kind: "overwrite", message: `Using "${button}" in two tabs keeps only what the last one added`, detail, key: `tabs ${button}` });
+      if (input(field)?.value === was) run.notice({ kind: "overwrite", message: `Saving "${label(other)}" in a second tab undoes what was saved in "${name}"`, detail, key: `tabs ${button}` });
+    }
+  };
+
+  return { clash, saved, tabs, forms, prepare, put, submit };
 })();

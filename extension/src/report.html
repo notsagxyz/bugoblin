@@ -6,6 +6,7 @@ header::after { content: ""; position: absolute; inset: auto 0 -1px; height: 48p
 .top { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: center; }
 h1 { font-size: clamp(52px, 7vw, 88px); line-height: .82; }
 #meta { margin: 14px 0 20px; overflow-wrap: anywhere; }
+#since { margin: -10px 0 20px; font-weight: 700; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; }
 main { max-width: 1080px; margin: 0 auto; padding: 32px 24px 72px; }
 article { --s: 8px; background: #fff; padding: 30px 32px 32px; margin-bottom: 20px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 36px; align-items: start; }
@@ -15,6 +16,7 @@ article.bare { grid-template-columns: minmax(0, 1fr); }
 .level span { margin-left: 6px; }
 .high .level i, .medium .level i:nth-child(-n+2), .low .level i:first-child { background: var(--plum); }
 .high .level i { background: var(--red); }
+.level b { margin-left: 8px; padding: 1px 9px 2px; background: var(--plum); color: #fff; font-size: 14px; }
 h2 { font-size: 40px; }
 .message { font-weight: 700; margin: 8px 0; overflow-wrap: anywhere; }
 h3 { font-size: 16px; margin: 20px 0 4px; }
@@ -23,6 +25,14 @@ li:last-child { font-weight: 700; }
 summary { cursor: pointer; font-weight: 700; margin-top: 18px; }
 pre { margin: 10px 0 0; background: var(--plum); color: var(--mist); padding: 14px 16px; font: 13px/1.5 ui-monospace, Consolas, monospace; overflow: auto; max-height: 200px; }
 article > div > button { margin: 22px 10px 0 0; background: var(--mist); }
+article > div > .ignore { background: none; text-decoration: underline; text-underline-offset: 3px; padding-inline: 8px; }
+article > div > .ignore:hover, article > div > .ignore:focus-visible { background: var(--blue); }
+.others { margin: 36px 0 0; }
+.others ul { list-style: none; margin: 14px 0 0; padding: 0; }
+.others li { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 14px 0; border-top: 2px solid #ddd3e6; font-weight: 400; }
+.others li p { margin: 2px 0 0; overflow-wrap: anywhere; }
+.others li button { flex: none; }
+.others summary { margin: 0; }
 .again:empty { display: none; }
 .again { margin: 14px 0 0; font-weight: 700; }
 .again::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 9px; background: #ddd3e6; }
@@ -36,11 +46,13 @@ dialog img { display: block; max-width: 94vw; max-height: 94vh; cursor: zoom-out
 footer { margin-top: 40px; }
 footer a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
 [hidden] { display: none !important; }
-@media (max-width: 760px) { .top, article { grid-template-columns: minmax(0, 1fr); } #art { width: 161px; } }
+@media (max-width: 760px) { .others li { flex-direction: column; align-items: flex-start; gap: 10px; } .top, article { grid-template-columns: minmax(0, 1fr); } #art { width: 161px; } }
 </style></head><body>
-<header><div class="top"><div id="art" class="goblin"></div><div><h1 id="title">Loading</h1><p id="meta"></p>
+<header><div class="top"><div id="art" class="goblin"></div><div><h1 id="title">Loading</h1><p id="meta"></p><p id="since" hidden></p>
 <div class="row"><button id="copy" class="main">Copy all as Markdown</button><button id="save">Download .md</button></div></div></div></header>
 <main><section id="bugs"></section>
+<section id="unseen" class="others" hidden><h2>Not seen this time</h2><p>He found these before and did not run into them now. He picks what to do at random, so check them before you call them fixed.</p><ul></ul></section>
+<details id="ignored" class="others" hidden><summary></summary><ul></ul></details>
 <footer>Bugoblin is free and open source. If he saved you some time, you can <a href="https://ko-fi.com/notsag" target="_blank" rel="noopener">support me on Ko-fi <svg class="heart" viewBox="0 0 7 6" shape-rendering="crispEdges" aria-hidden="true"><path d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z"/></svg></a></footer></main>
 <dialog id="zoom"><img alt="Screenshot at full size"></dialog>
 <script src="goblin-art.js"></script><script type="module" src="report.js"></script></body></html>

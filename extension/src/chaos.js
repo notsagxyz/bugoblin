@@ -2,9 +2,9 @@
   if (globalThis.__bugoblinChaos) return;
   globalThis.__bugoblinChaos = true;
 
-  const { SKIP, LEAVE, sleep, short, label, isTypable, visible, all: every, roots, within, at, candidates, mouseOnly, lines, shown, snapshot, card, texts, context, kin, route, overflowing } = globalThis.BugoblinDom;
+  const { SKIP, LEAVE, sleep, short, label, isTypable, visible, all: every, roots, box, within, at, candidates, mouseOnly, lines, shown, snapshot, card, texts, context, kin, route, overflowing } = globalThis.BugoblinDom;
   const { XSS, PASSWORD, SQL, regrets, objects, praises, waits, isNumeric, strange, sane, goodFile, brokenRule, garbage, negativeMoney, complains, mentions, addsUp } = globalThis.BugoblinProbes;
-  const { scan, heavy, phone, order, total, samePicture } = globalThis.BugoblinChecks;
+  const { scan, heavy, phone, views, isDark, sums, order, total, samePicture } = globalThis.BugoblinChecks;
   const { rows, filterOf, filtered, turner, turned, counted, search } = globalThis.BugoblinLists;
   const CHEERS = ["Broke it!", "Hehehe!", "Crunch!", "Mine now!", "Oops!", "Snack time!"];
   const MODAL = "[aria-modal=true]:not(dialog,[role=alertdialog])";
@@ -21,7 +21,7 @@
   const LISTS = "[role=combobox]:not(input),[aria-haspopup=listbox]:not(input)";
   const digest = (text) => { let h = 0; for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0; return h; };
   const MAPS = ["visits", "turns", "crowds", "plays", "pages", "frontier", "presses", "spent"];
-  const SETS = ["played", "noticed", "scanned", "tamed", "vocal", "failing", "alive", "gone"];
+  const SETS = ["played", "noticed", "scanned", "tamed", "vocal", "failing", "alive", "gone", "lasting", "faults"];
   let active = null;
 
   class Run {
@@ -40,6 +40,9 @@
       this.kept = memory?.kept ?? null;
       this.sought = memory?.sought ?? null;
       this.turning = memory?.turning ?? null;
+      this.member = memory?.member ?? false;
+      this.safe = memory?.safe ?? null;
+      this.coupon = memory?.coupon ?? null;
       this.repeat = repeat ?? null;
       this.cursor = memory?.cursor ?? 0;
       this.missing = memory?.missing ?? null;
@@ -49,6 +52,7 @@
       this.watched = new WeakSet();
       this.answered = new WeakSet();
       this.changes = 0;
+      this.signs = 0;
       this.changedAt = 0;
       this.effects = 0;
       this.flying = 0;
@@ -81,13 +85,19 @@
       document.addEventListener("bugoblin:acted", () => { this.effects++; }, { signal });
       document.addEventListener("bugoblin:sent", () => { this.effects++; this.flying++; }, { signal });
       document.addEventListener("bugoblin:answered", () => { this.flying = Math.max(0, this.flying - 1); this.changedAt = performance.now(); }, { signal });
+      document.addEventListener("bugoblin:authed", () => { this.member = true; }, { signal });
       document.addEventListener("bugoblin:asked", (e) => this.asked(JSON.parse(e.detail)), { signal });
       document.addEventListener("bugoblin:sabotaged", (e) => { this.effects++; this.sabotage ??= JSON.parse(e.detail); }, { signal });
       document.addEventListener("bugoblin:failing", (e) => this.failing.add(JSON.parse(e.detail)), { signal });
       document.addEventListener("bugoblin:reply", (e) => this.replies.add(JSON.parse(e.detail)), { signal });
       document.addEventListener("bugoblin:stored", () => { this.effects++; this.savedAt = performance.now(); if (this.justPressed()) this.savers.set(this.press.id, { el: this.press.el }); }, { signal });
       document.addEventListener("invalid", () => { this.changes++; }, { signal, capture: true });
-      this.watcher = new MutationObserver(() => { this.changes++; this.changedAt = performance.now(); });
+      this.watcher = new MutationObserver((records) => {
+        this.changes++;
+        this.changedAt = performance.now();
+        // an old message going away is not an answer to anything
+        if (records.some((r) => r.type === "attributes" || r.addedNodes.length || (r.type === "characterData" ? r.target.data.trim() : [...r.removedNodes].some((n) => n.nodeType !== 3)))) this.signs++;
+      });
       this.watch();
       window.addEventListener("beforeunload", () => { this.leaving = performance.now(); }, { signal });
       window.addEventListener("pagehide", () => { send({ type: "memory", memory: this.pack() }); }, { signal });
@@ -115,10 +125,10 @@
       this.clock = setInterval(() => this.tick(), 200);
       this.tick();
       document.dispatchEvent(new CustomEvent("bugoblin:ready"));
-      if (every("a,button,[role=button]").some((e) => /log ?out|sign ?out|log ?off|cerrar sesi/i.test(label(e)))) document.dispatchEvent(new CustomEvent("bugoblin:member"));
+      if (every("a,button,[role=button]").some((e) => /log ?out|sign ?out|log ?off|cerrar sesi/i.test(label(e)))) { this.member = true; document.dispatchEvent(new CustomEvent("bugoblin:member")); }
     }
     pack() {
-      const memory = { home: this.home, detour: this.detour, expected: this.expected, claim: this.claim, kept: this.kept, sought: this.sought, turning: this.turning, cursor: this.cursor, missing: this.missing, loads: this.loads };
+      const memory = { home: this.home, detour: this.detour, expected: this.expected, claim: this.claim, kept: this.kept, sought: this.sought, turning: this.turning, member: this.member, safe: this.safe, coupon: this.coupon, cursor: this.cursor, missing: this.missing, loads: this.loads };
       for (const name of [...MAPS, ...SETS]) memory[name] = [...this[name]].slice(-600);
       return memory;
     }
@@ -127,12 +137,37 @@
         if (this.watched.has(root)) continue;
         this.watched.add(root);
         this.watcher.observe(root.documentElement ?? root, { subtree: true, childList: true, attributes: true, characterData: true });
+        if (root !== document && root.documentElement) root.addEventListener("click", (e) => this.framed(e), { signal: this.abort.signal });
         (root === document ? window : root).addEventListener("submit", (e) => this.submitted(e), { signal: this.abort.signal });
       }
     }
+    // links in a frame only move the frame, so he just keeps it from leaving the site
+    framed(e) {
+      const link = !e.isTrusted && e.composedPath()[0].closest?.("a[href]");
+      if (!link || e.defaultPrevented || link.getAttribute("href").startsWith("#")) return;
+      if (link.origin !== location.origin || link.target || link.hasAttribute("download") || FILE.test(link.pathname) || HARM.test(link.href) || LEAVE.test(`${link.href} ${label(link)}`)) return e.preventDefault();
+      const { href, pathname } = link, name = label(link);
+      this.pending.add(this.look404(href).then((res) => { if (res === "missing" && !this.stopped) this.notice({ kind: "link", message: `"${name}" goes to ${pathname}, which does not exist` }); }));
+    }
+    // the page may throw the session away when it hears a 401, and it was not over for real
+    guard() {
+      const store = [localStorage, sessionStorage].map((s) => Object.entries(s));
+      if (JSON.stringify(store).length > 2e5) return false;
+      this.safe = { store, cookies: document.cookie.split("; ").filter(Boolean), back: location.href };
+      return true;
+    }
+    async giveBack() {
+      const { store, cookies, back } = this.safe;
+      this.safe = null;
+      let lost = false;
+      for (const [i, s] of [localStorage, sessionStorage].entries()) for (const [key, value] of store[i]) if (s.getItem(key) === null) { s.setItem(key, value); lost = true; }
+      const now = new Set(document.cookie.split("; ").map((c) => c.split("=")[0]));
+      for (const c of cookies) if (!now.has(c.split("=")[0])) { document.cookie = `${c}; path=/`; lost = true; }
+      if (lost || route(back) !== route()) await this.visit(back);
+    }
     submitted(e) {
       this.effects++;
-      const action = new URL(e.submitter?.getAttribute("formaction") || e.target.getAttribute("action") || location.href, location.href);
+      const action = new URL(e.submitter?.getAttribute("formaction") || e.target.getAttribute("action") || e.target.baseURI, e.target.baseURI);
       if (action.origin !== location.origin) e.preventDefault();
       const broken = this.clash ?? (!this.keeping && this.probe?.rule && { kind: "limit", message: `"${this.probe.name}" ${this.probe.rule}, but the page took ${this.probe.value.trim() || (this.probe.value ? "only spaces" : "nothing")}`, key: `limit ${this.probe.name}`, values: [this.probe.value] });
       if (!e.defaultPrevented && e.target.method === "post" && action.origin === location.origin) this.claim = broken && { ...broken, form: this.shape(e.target), where: `POST ${action.pathname}` };
@@ -307,7 +342,7 @@
         if (herd) this.crowds.set(herd, (this.crowds.get(herd) ?? 0) + 1);
       }
       el.scrollIntoView({ block: "center", behavior: "instant" });
-      const rect = el.getBoundingClientRect();
+      const rect = box(el);
       const top = at(rect.left + rect.width / 2, rect.top + rect.height / 2);
       if (!top || !(within(el, top) || within(top, el) || [...(el.labels ?? [])].some((l) => l.contains(top)))) { await sleep(30); return; }
       await this.sprite.goTo(rect);
@@ -423,9 +458,11 @@
       await this.visit(href);
       return true;
     }
+    // plenty of forms ignore a second press for half a second
+    rest() { return sleep(this.press ? Math.max(0, this.press.at + 650 - performance.now()) : 0); }
     async walk(el) {
       el.scrollIntoView({ block: "center", behavior: "instant" });
-      await this.sprite.goTo(el.getBoundingClientRect());
+      await this.sprite.goTo(box(el));
       this.target = label(el);
       this.sprite.hit();
     }
@@ -559,8 +596,11 @@
       this.write(el, value);
     }
     async choose(el) {
-      const option = [...el.options].find((o) => o.text === this.redoing?.option) ?? this.pick([...el.options].filter((o) => !o.disabled && (o.value || !el.required)));
+      const able = [...el.options].filter((o) => !o.disabled && (o.value || !el.required)), tries = (o) => this.visits.get(`${this.id(el)} > ${o.text}`) ?? 0;
+      const least = Math.min(...able.map((o) => tries(o) + (o.selected ? 0.5 : 0)));
+      const option = [...el.options].find((o) => o.text === this.redoing?.option) ?? this.pick(able.filter((o) => tries(o) + (o.selected ? 0.5 : 0) === least));
       if (!option) return;
+      this.visits.set(`${this.id(el)} > ${option.text}`, tries(option) + 1);
       if (this.move) this.move.option = option.text;
       await this.step(`Choose "${short(option.text)}" in "${label(el)}"`);
       const from = el.selectedOptions[0]?.text, changes = this.changes, effects = this.effects;
@@ -696,7 +736,7 @@
       const phase = this.phase;
       this.phase ??= "survey";
       let found;
-      this.own(() => { found = [...heavy(), ...samePicture(), ...total()]; for (const bug of scan(this.scanned)) this.bug({ ...bug, key: `${bug.key} ${route()}`, bare: true }); });
+      this.own(() => { found = [...heavy(), ...samePicture(), ...total(), ...sums()]; for (const bug of scan(this.scanned)) this.bug({ ...bug, key: `${bug.key} ${route()}`, bare: true }); });
       for (const bug of found) {
         if (this.scanned.has(bug.key)) continue;
         this.scanned.add(bug.key);
@@ -756,6 +796,10 @@
       this.tickedAt = now;
       this.watch();
       this.tools();
+      // the button that turns the lights off gives him a new page to read
+      const dark = isDark();
+      if (here === this.here && this.dark !== undefined && dark !== this.dark) this.pending.add(sleep(400).then(() => { if (!this.stopped) this.survey(); }));
+      this.dark = dark;
       if (here === this.here) {
         if (this.fresh && performance.now() - this.arrivedAt > 500) { this.fresh = false; this.pending.add(this.checkLinks()); this.survey(); }
         return;
@@ -791,6 +835,21 @@
       this.sprite.putPhoneAway();
       this.phase = undefined;
     }
+    async tryLooks() {
+      await this.step("Look at the page in dark mode, at 200% zoom, with big letters and with very long names");
+      this.busy.push([performance.now(), Infinity]);
+      this.phase = "looks";
+      const others = this.repeat ? [] : [...this.pages].filter(([key]) => key !== route() && !this.gone.has(key)).map(([, href]) => href);
+      for (const href of [location.href, ...others].slice(0, 3)) {
+        const doc = await this.sprite.tab(href);
+        if (this.stopped || !doc) break;
+        await sleep(350);
+        for (const bug of await views(doc, this.sprite.frame)) this.bug({ ...bug, detail: `${bug.detail}\nSeen on ${href.replace(location.origin, "")}`, seenOn: href });
+        if (this.stopped) break;
+      }
+      this.sprite.putPhoneAway();
+      this.phase = undefined;
+    }
     async nextTrick() {
       // forms in a dialog are gone once he sends them, so these two can't wait
       for (const trick of globalThis.BugoblinTricks.slice(0, 2)) {
@@ -805,7 +864,9 @@
       }
       if (this.lead || this.enter) return false;
       const count = (trick) => this.plays.get(trick.name) ?? 0;
-      for (const trick of globalThis.BugoblinTricks.slice(2).sort((a, b) => count(a) - count(b))) {
+      // a server that fails is what breaks most pages, so that one comes up twice as often
+      const turn = (trick) => count(trick) * (trick.name === "error" ? 0.5 : 1);
+      for (const trick of globalThis.BugoblinTricks.slice(2).sort((a, b) => turn(a) - turn(b))) {
         const target = trick.pick(this);
         if (!target || (this.calm < 2 && target !== this.route && trick.name !== "address")) continue;
         this.calm = 0;
@@ -849,6 +910,7 @@
         document.dispatchEvent(new CustomEvent("bugoblin:arm", { detail: '{"mode":"release"}' }));
         return;
       }
+      if (this.safe) await this.giveBack();
       const el = await this.seek(move);
       if (el && move.do === "option") return this.unfold(el, move.name, false, move.option);
       if (!el) { this.missing = move.id.split("|")[3]; return; }
@@ -876,6 +938,7 @@
       await sleep(900);
       this.survey();
       if (phase === "phone") await this.tryPhone();
+      if (phase === "looks") await this.tryLooks();
       if (phase === "narrow") { await send({ type: "squeeze" }); this.inspect(); }
       await sleep(900);
       await Promise.all(this.pending);
@@ -911,7 +974,9 @@
       }
       const visit = performance.getEntriesByType("navigation")[0];
       if (visit?.responseStatus >= 400 && !/^(400|409|413|422|429)$/.test(visit.responseStatus)) this.bug({ kind: "http", message: `Opening ${location.pathname} returned ${visit.responseStatus}`, key: `open ${location.pathname}` });
+      if (this.safe) await this.giveBack();
       this.arrive();
+      if (this.coupon) await globalThis.BugoblinShop.coupon.arrive(this);
       if (this.claim) await this.judged(visit?.responseStatus);
       if (this.kept) await globalThis.BugoblinForms.saved.arrive(this, visit?.responseStatus);
       if (this.sought) { await sleep(300); search.arrive(this); }
@@ -942,6 +1007,7 @@
           if ((enough || this.idle > 3) && await this.wander()) continue;
           if (el) await this.act(el); else await sleep(200);
         }
+        if (this.safe) await this.giveBack();
         if (this.detour) await this.endure();
         await this.blank();
         this.inspect();
@@ -949,6 +1015,8 @@
       if (this.stopped) return;
       this.survey();
       await this.tryPhone();
+      if (this.stopped) return;
+      await this.tryLooks();
       if (this.stopped) return;
       await this.step("Shrink the window to 500 px wide");
       await send({ type: "squeeze" });
