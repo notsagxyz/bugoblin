@@ -32,7 +32,7 @@ try {
   assert.equal(run.reason, "finished");
   assert.ok(run.bugs.some((b) => b.shot), "at least one screenshot");
   const kinds = new Set(run.bugs.map((b) => b.kind));
-  for (const kind of ["resource", "exception", "http", "layout", "injection"]) assert.ok(kinds.has(kind), `finds ${kind}`);
+  for (const kind of ["resource", "exception", "http", "layout", "injection", "limit", "link"]) assert.ok(kinds.has(kind), `finds ${kind}`);
   assert.ok(kinds.size >= 6, `finds at least 6 kinds, got ${[...kinds]}`);
   console.log("PASS");
 } finally { await close(); server.kill(); }

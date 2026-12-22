@@ -12,7 +12,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function release(tabId) {
   await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", files: ["src/page-hook.js"] });
-  await chrome.scripting.executeScript({ target: { tabId }, files: ["src/goblin-art.js", "src/goblin.js", "src/chaos.js"] });
+  await chrome.scripting.executeScript({ target: { tabId }, files: ["src/goblin-art.js", "src/goblin.js", "src/probes.js", "src/chaos.js"] });
   if (!run) return;
   const remaining = Math.max(0, run.duration - (Date.now() - run.startedAt));
   await chrome.tabs.sendMessage(tabId, { type: "go", remaining, seed: run.seed + run.pages, bugs: run.bugs.length });

@@ -4,8 +4,13 @@ export const KINDS = {
   rejection: { label: "Unhandled promise rejection", severity: "high", why: "An async operation failed and nothing handled it, so the user gets no feedback." },
   http: { label: "Failed request", severity: "high", why: "The server refused or crashed on this request." },
   duplicate: { label: "Double submit", severity: "high", why: "A double click sent the same request twice. That can mean two orders or two charges." },
+  loop: { label: "Request loop", severity: "high", why: "The page keeps asking for the same thing. Usually an effect or a listener that triggers itself." },
+  limit: { label: "Ignored limit", severity: "medium", why: "The page took a value it should turn down, like a number over the maximum or a negative amount. Check it in your code and on the server, not only in the HTML." },
+  silent: { label: "No error shown", severity: "medium", why: "The server turned the request down and the page did not tell the user." },
+  text: { label: "Broken text", severity: "medium", why: "A failed calculation or a missing value ended up on the screen." },
   freeze: { label: "Page froze", severity: "medium", why: "The main thread was blocked, so the page ignored all input." },
   layout: { label: "Sideways scroll", severity: "medium", why: "Content is wider than the screen, so the page scrolls horizontally." },
+  link: { label: "Broken link", severity: "medium", why: "The link leads nowhere." },
   resource: { label: "Broken file", severity: "medium", why: "An image, script or stylesheet failed to load." },
   console: { label: "Console error", severity: "low", why: "The page logged an error. Often the first hint of a bigger problem." }
 };

@@ -1,6 +1,6 @@
 {
   "name": "bugoblin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Let a goblin break your website before your users do.",
   "license": "MIT",
@@ -12,6 +12,7 @@
     "site:build": "vite build",
     "test": "node --test test/unit.test.mjs",
     "test:e2e": "node test/e2e.mjs",
+    "test:detect": "node test/detect.mjs broken && node test/detect.mjs careful && node test/detect.mjs covered && node test/detect.mjs crash",
     "test:navigation": "node test/navigation.mjs",
     "test:site": "npm run site:build && node test/site.mjs && node test/site.mjs phone && node test/site.mjs small"
   },

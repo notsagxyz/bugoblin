@@ -35,7 +35,7 @@
   <div class="order">
     <h2>Your bag</h2>
     <ul id="lines"><li class="none">Nothing in here yet.</li></ul>
-    <div class="line"><input id="qty" type="number" value="1" aria-label="Gift boxes"><button id="wrap" class="plain">Add gift boxes</button></div>
+    <div class="line"><input id="qty" type="number" min="0" max="100" value="1" aria-label="Gift boxes"><button id="wrap" class="plain">Add gift boxes</button></div>
     <div class="line"><input id="coupon" placeholder="Coupon code"><button id="apply" class="plain">Apply coupon</button></div>
     <p class="total">Total <b id="total">$0.00</b></p>
     <button id="buy">Place order</button>
@@ -52,7 +52,7 @@
 </section>
 
 <footer id="news">
-  <div><h2>One letter a month</h2><p>When the kiln opens, what came out of it, and what cracked.</p><img src="/photos/stamp.png" alt=""></div>
+  <div><h2>One letter a month</h2><p>When the kiln opens, what came out of it, and what cracked.</p><p><a href="/care">How to care for your mug</a></p><img src="/photos/stamp.png" alt=""></div>
   <form class="line" novalidate><input type="email" placeholder="Your email"><button>Subscribe</button></form>
 </footer>
 <script src="/shop.js"></script>
