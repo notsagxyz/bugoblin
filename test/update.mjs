@@ -52,7 +52,7 @@ try {
   assert.equal((await visit()).badge, "new");
   ({ popup, said, badge } = await visit());
   assert.match(said, /Version 99\.1\.0 is out/);
-  assert.equal(await popup.$eval("#update", (e) => e.href), "https://github.com/notsagxyz/bugoblin/releases/latest");
+  assert.equal(await popup.$eval("#update", (e) => e.href), "https://github.com/notsaggs/bugoblin/releases/latest");
   assert.equal(badge, "", "the icon stops once you have seen it");
   await popup.setViewport({ width: 340, height: 560, deviceScaleFactor: 2 });
   await popup.screenshot({ path: `${out}popup.png` });

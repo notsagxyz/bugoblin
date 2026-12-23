@@ -1,4 +1,5 @@
-const LATEST = "https://api.github.com/repos/notsagxyz/bugoblin/releases/latest";
+// by number, so it still works if the account changes its name
+const LATEST = "https://api.github.com/repositories/1506277263/releases/latest";
 const DAY = 86400000;
 
 const parts = (v) => /^v?(\d+)\.(\d+)\.(\d+)$/.exec(v ?? "")?.slice(1).map(Number);

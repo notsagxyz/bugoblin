@@ -1,8 +1,8 @@
-<p align="center"><a href="https://notsagxyz.github.io/bugoblin/"><img src="docs/banner.png" width="100%" alt="Bugoblin: a voxel goblin with a hammer standing on a toy web shop, with a button smashed to pieces in front of him"></a></p>
+<p align="center"><a href="https://notsaggs.github.io/bugoblin/"><img src="docs/banner.png" width="100%" alt="Bugoblin: a voxel goblin with a hammer standing on a toy web shop, with a button smashed to pieces in front of him"></a></p>
 
 <p align="center">
-  <a href="https://notsagxyz.github.io/bugoblin/"><img src="https://img.shields.io/badge/website-play_with_him-f6a6c1?style=flat-square&labelColor=2c1338" alt="Website"></a>
-  <a href="https://github.com/notsagxyz/bugoblin/releases/latest"><img src="https://img.shields.io/github/v/release/notsagxyz/bugoblin?style=flat-square&labelColor=2c1338&color=f6a6c1" alt="Latest release"></a>
+  <a href="https://notsaggs.github.io/bugoblin/"><img src="https://img.shields.io/badge/website-play_with_him-f6a6c1?style=flat-square&labelColor=2c1338" alt="Website"></a>
+  <a href="https://github.com/notsaggs/bugoblin/releases/latest"><img src="https://img.shields.io/github/v/release/notsaggs/bugoblin?style=flat-square&labelColor=2c1338&color=f6a6c1" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Chrome-116%2B-3a4fe0?style=flat-square&labelColor=2c1338" alt="Chrome 116 or newer">
   <img src="https://img.shields.io/badge/runs_on-localhost_first-6fbf44?style=flat-square&labelColor=2c1338" alt="Runs on localhost, and elsewhere only if you say so">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ff6b35?style=flat-square&labelColor=2c1338" alt="MIT license"></a>
@@ -107,11 +107,11 @@ From the second run on, the report compares: which bugs are new, which were alre
 
 It is not on the Chrome Web Store yet, so you load it by hand:
 
-1. [Download bugoblin.zip](https://github.com/notsagxyz/bugoblin/releases/latest/download/bugoblin.zip) and unzip it somewhere you won't delete it, because Chrome loads it from there.
+1. [Download bugoblin.zip](https://github.com/notsaggs/bugoblin/releases/latest/download/bugoblin.zip) and unzip it somewhere you won't delete it, because Chrome loads it from there.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and pick the `bugoblin` folder, the one with `manifest.json` inside.
 
-To update, replace that folder with the one from the [latest release](https://github.com/notsagxyz/bugoblin/releases/latest) and press the reload arrow in `chrome://extensions`. When there is a new version the icon says **new**, and the popup has a link to it.
+To update, replace that folder with the one from the [latest release](https://github.com/notsaggs/bugoblin/releases/latest) and press the reload arrow in `chrome://extensions`. When there is a new version the icon says **new**, and the popup has a link to it.
 
 ## Use
 
@@ -180,6 +180,6 @@ The goblin is a pixel map in `extension/src/goblin-art.js`. The extension draws 
 
 ## Credits and license
 
-Made by [notsag](https://github.com/notsagxyz). [MIT](LICENSE) licensed. The fonts are [Jersey 10](https://github.com/scfried/soft-type-jersey), Atkinson Hyperlegible and Schibsted Grotesk, all under the SIL Open Font License.
+Made by [notsag](https://github.com/notsaggs). [MIT](LICENSE) licensed. The fonts are [Jersey 10](https://github.com/scfried/soft-type-jersey), Atkinson Hyperlegible and Schibsted Grotesk, all under the SIL Open Font License.
 
 If he saved you some time, you can [support me on Ko-fi](https://ko-fi.com/notsag) ♥
