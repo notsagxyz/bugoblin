@@ -7,8 +7,8 @@ export const launch = (options = {}) => puppeteer.launch({
   headless: !process.env.HEADED, ...options
 });
 
-export async function setup(out, limit = 58000) {
-  const browser = await launch({ pipe: true, enableExtensions: true, defaultViewport: null, args: ["--window-size=1200,900", "--enable-unsafe-extension-debugging", "--blink-settings=preferredColorScheme=1"] });
+export async function setup(out, limit = 58000, args = []) {
+  const browser = await launch({ pipe: true, enableExtensions: true, defaultViewport: null, args: ["--window-size=1200,900", "--enable-unsafe-extension-debugging", "--blink-settings=preferredColorScheme=1", ...args] });
   const deadline = setTimeout(() => { console.error("Timed out"); browser.process().kill(); process.exit(1); }, limit);
   // activeTab needs a real toolbar click, so the test copy gets <all_urls>
   const copy = `${out}extension`;
@@ -39,7 +39,12 @@ export async function setup(out, limit = 58000) {
   async function openReport(timeout = 40000) {
     if (trips.length) throw new Error(trips.join("\n"));
     const report = await (await browser.waitForTarget((t) => t.url().endsWith("report.html"), { timeout })).page();
-    await report.waitForFunction(() => document.querySelector("#title").textContent !== "Loading", { polling: 100, timeout: 5000 });
+    // waitForFunction hangs when it starts while the tab is still changing pages
+    for (let i = 0; ; i++) {
+      if (await report.evaluate(() => (document.querySelector("#title")?.textContent ?? "Loading") !== "Loading").catch(() => false)) break;
+      if (i > 80) throw new Error("The report never loaded");
+      await new Promise((r) => setTimeout(r, 100));
+    }
     if (trips.length) throw new Error(trips.join("\n"));
     return report;
   }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isLocalUrl } from "../extension/src/guard.js";
+import { isLocalUrl, isWebUrl, pattern, stays } from "../extension/src/guard.js";
 import { fingerprint, plan, compare, bugToMarkdown } from "../extension/src/bugs.js";
 import "../extension/src/probes.js";
 
@@ -129,4 +129,12 @@ test("a run is compared with the ones before", () => {
   let past = one;
   for (let i = 0; i < 4; i++) past = compare(past, run([]));
   assert.deepEqual(past.unseen, [], "it stops asking after a while");
+});
+test("he stays where he was let in", () => {
+  assert.ok(stays("http://localhost:3000/a", "http://127.0.0.1:4000/b"));
+  assert.ok(stays("https://shop.example/a", "https://shop.example/b"));
+  for (const to of ["https://pay.shop.example/", "http://shop.example/", "https://shop.example.evil.com/", "http://localhost:3000/", "about:blank", undefined]) assert.ok(!stays("https://shop.example/a", to), String(to));
+  assert.ok(!stays("http://localhost:3000/", "https://shop.example/"));
+  assert.equal(pattern("http://shop.example:8080/a?b=1"), "http://shop.example:8080/*");
+  for (const url of ["chrome://settings", "file:///C:/a.html", "about:blank", "", undefined]) assert.equal(isWebUrl(url), false, String(url));
 });

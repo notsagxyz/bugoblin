@@ -82,7 +82,7 @@ function render() {
   repeats.clear();
   $("title").textContent = n ? `${count(n, "bug")} in ${Math.round(run.elapsed)} seconds` : "The goblin found nothing";
   document.title = `${count(n, "bug")} | Bugoblin`;
-  const early = { "left localhost": "The page left localhost, so the run ended early. ", "tab closed": "The tab was closed, so the run ended early. ", stopped: "You stopped this run early. " }[run.reason] ?? "";
+  const early = { "left the site": "The page left the site, so the run ended early. ", "tab closed": "The tab was closed, so the run ended early. ", stopped: "You stopped this run early. " }[run.reason] ?? "";
   $("meta").textContent = `${early}${run.stepCount} actions${run.visited?.length > 1 ? ` on ${run.visited.length} pages, starting at` : " on"} ${run.url}. Seed ${run.seed}.${n || ignored.length ? "" : " That is a good sign, not a guarantee. Try a longer run."}`;
   $("since").hidden = !run.before;
   if (run.before) {
@@ -108,7 +108,7 @@ function render() {
 
 if (!run) {
   $("title").textContent = "No runs yet";
-  $("meta").textContent = "Open your site on localhost and release the goblin from the toolbar.";
+  $("meta").textContent = "Open your site and release the goblin from the toolbar.";
   document.querySelector(".row").hidden = true;
 } else {
   render();

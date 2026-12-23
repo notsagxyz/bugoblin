@@ -4,6 +4,15 @@ globalThis.BugoblinDom ??= (() => {
   const FOCUSABLE = "button,a[href],area[href],input,textarea,select,summary,label,[contenteditable=true],[tabindex],[role=menuitem],[role=option],[role=radio],[role=tab]";
   const LEAVE = /log[\s_-]?(out|off)|sign[\s_-]?(out|off)|(delete|close|deactivate)[\s_-]?(my[\s_-]?)?account|unsubscribe/i;
 
+  // on a site that is out in the world, a click can cost money or wipe something for good
+  const MONEY = /\b(pay|buy|purchase|donate|withdraw|bid|pagar|paga|comprar|compra|donar|transferir|acheter|payer|kaufen|bezahlen|kaufe)\b|\b(place|confirm|complete|submit|send|finish)\b.{0,12}\b(order|booking|payment|transfer)\b|\border now\b|\b(transfer|send|wire) (money|funds)\b|\b(realizar|hacer|confirmar|finalizar)\b.{0,8}\b(pedido|pago|reserva)\b/i;
+  const WIPE = /\b(delete|remove|destroy|erase|wipe|eliminar|borrar|quitar|supprimer|l[oö]schen|excluir)\b/i;
+  const CARD = "[autocomplete*=cc-],[name*=cardnumber i],[name*=card-number i],[name*=card_number i],[id*=cardnumber i],[id*=card-number i],[id*=card_number i]";
+  let guest = false;
+  const visit = (on) => { guest = on; };
+  const risky = (el) => guest && !!el && (MONEY.test(words(el)) || WIPE.test(words(el)) || !!el.form?.querySelector(CARD));
+  const words = (el) => `${label(el)} ${(el.innerText ?? "").slice(0, 120)} ${el.title ?? ""}`.replace(/\s+/g, " ");
+
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const short = (s, n = 40) => { s = String(s).replace(/\s+/g, " ").trim(); return s.length > n ? `${s.slice(0, n)}…` : s; };
   // a select inside its label brings all its options along
@@ -81,7 +90,7 @@ globalThis.BugoblinDom ??= (() => {
       if (performance.now() - knownAt > 800) { known = handmade(doc); knownAt = performance.now(); }
       extra = known.filter((el) => el.isConnected);
     }
-    return [...all(TARGETS, doc), ...extra].filter((el) => !el.matches(SKIP) && usable(el) && el.getBoundingClientRect().width > 2 && !LEAVE.test(`${label(el)} ${el.getAttribute("href") ?? ""}`));
+    return [...all(TARGETS, doc), ...extra].filter((el) => !el.matches(SKIP) && usable(el) && el.getBoundingClientRect().width > 2 && !LEAVE.test(`${label(el)} ${el.getAttribute("href") ?? ""}`) && !risky(el));
   }
   const mouseOnly = (el) => !el.matches(FOCUSABLE) && !el.closest(FOCUSABLE) && !el.querySelector(FOCUSABLE);
 
@@ -159,5 +168,5 @@ globalThis.BugoblinDom ??= (() => {
     return worst && selector(worst);
   }
 
-  return { SKIP, LEAVE, sleep, short, label, isTypable, visible, selector, all, roots, up, box, within, at, candidates, mouseOnly, lines, shown, still, snapshot, card, texts, context, kin, route, overflowing };
+  return { SKIP, LEAVE, visit, risky, sleep, short, label, isTypable, visible, selector, all, roots, up, box, within, at, candidates, mouseOnly, lines, shown, still, snapshot, card, texts, context, kin, route, overflowing };
 })();

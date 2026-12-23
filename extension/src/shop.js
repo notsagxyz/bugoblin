@@ -1,11 +1,11 @@
 // whatever has to do with money: quantities, coupons and amounts with a comma
 globalThis.BugoblinShop ??= (() => {
-  const { SKIP, sleep, short, label, isTypable, visible, all: every, lines: written, shown, texts } = globalThis.BugoblinDom;
+  const { SKIP, risky, sleep, short, label, isTypable, visible, all: every, lines: written, shown, texts } = globalThis.BugoblinDom;
   const { hintOf, isNumeric, objects, regrets, complains, brokenRule } = globalThis.BugoblinProbes;
   const { bill, sums, total } = globalThis.BugoblinChecks;
   const { forms, prepare, put, submit } = globalThis.BugoblinForms;
   const left = (run) => run.end - performance.now();
-  const buttons = (root = null) => (root ? [...root.querySelectorAll("button,[role=button],input[type=submit],input[type=button]")] : every("button,[role=button],input[type=submit],input[type=button]")).filter((b) => !b.matches(SKIP) && visible(b));
+  const buttons = (root = null) => (root ? [...root.querySelectorAll("button,[role=button],input[type=submit],input[type=button]")] : every("button,[role=button],input[type=submit],input[type=button]")).filter((b) => !b.matches(SKIP) && visible(b) && !risky(b));
   const money = (n) => n.toFixed(2);
 
   const ROW = "li,tr,article,[role=listitem],[role=row],[class*=item i],[class*=row i],[class*=line i],[class*=product i]";

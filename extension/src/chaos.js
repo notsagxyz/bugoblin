@@ -2,7 +2,7 @@
   if (globalThis.__bugoblinChaos) return;
   globalThis.__bugoblinChaos = true;
 
-  const { SKIP, LEAVE, sleep, short, label, isTypable, visible, all: every, roots, box, within, at, candidates, mouseOnly, lines, shown, snapshot, card, texts, context, kin, route, overflowing } = globalThis.BugoblinDom;
+  const { SKIP, LEAVE, visit, risky, sleep, short, label, isTypable, visible, all: every, roots, box, within, at, candidates, mouseOnly, lines, shown, snapshot, card, texts, context, kin, route, overflowing } = globalThis.BugoblinDom;
   const { XSS, PASSWORD, SQL, regrets, objects, praises, waits, isNumeric, strange, sane, goodFile, brokenRule, garbage, negativeMoney, complains, mentions, addsUp } = globalThis.BugoblinProbes;
   const { scan, heavy, phone, views, isDark, sums, order, total, samePicture } = globalThis.BugoblinChecks;
   const { rows, filterOf, filtered, turner, turned, counted, search } = globalThis.BugoblinLists;
@@ -25,7 +25,9 @@
   let active = null;
 
   class Run {
-    constructor({ remaining, total, seed, bugs, memory, repeat }) {
+    constructor({ remaining, total, seed, bugs, memory, repeat, guest }) {
+      visit(guest);
+      this.guest = guest;
       this.end = performance.now() + remaining;
       this.total = total;
       this.state = seed + 1;
@@ -137,9 +139,18 @@
         if (this.watched.has(root)) continue;
         this.watched.add(root);
         this.watcher.observe(root.documentElement ?? root, { subtree: true, childList: true, attributes: true, characterData: true });
+        if (this.guest) for (const type of ["click", "submit"]) (root === document ? window : root).addEventListener(type, (e) => this.behave(e), { capture: true, signal: this.abort.signal });
         if (root !== document && root.documentElement) root.addEventListener("click", (e) => this.framed(e), { signal: this.abort.signal });
         (root === document ? window : root).addEventListener("submit", (e) => this.submitted(e), { signal: this.abort.signal });
       }
+    }
+    // whatever way he got to it, that button stays unpressed
+    behave(e) {
+      if (e.type === "click" && e.isTrusted) return;
+      const el = e.type === "submit" ? e.submitter ?? e.target.querySelector("button:not([type=button],[type=reset]),input[type=submit]") ?? e.target.elements[0] : e.composedPath()[0].closest?.("button,a,input,[role=button],[onclick]");
+      if (!risky(el)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
     }
     // links in a frame only move the frame, so he just keeps it from leaving the site
     framed(e) {
@@ -232,7 +243,7 @@
     // plenty of apps have forms without a form tag, so the nearest box with a button that sends will do
     boxOf(el) {
       for (let node = el.parentElement; node && !node.matches("body,main,[role=main]"); node = node.parentElement) {
-        const sends = [...node.querySelectorAll("button,[role=button],input[type=button]")].filter((b) => visible(b) && SENDS.test(b.value || b.innerText || label(b)));
+        const sends = [...node.querySelectorAll("button,[role=button],input[type=button]")].filter((b) => visible(b) && !risky(b) && SENDS.test(b.value || b.innerText || label(b)));
         if (sends.length) return node.querySelectorAll("input,textarea,select").length > 15 || sends.length > 2 ? null : { node, sends };
       }
       return null;
@@ -243,7 +254,7 @@
       if (form) {
         const inside = all.filter((e) => form.contains(e));
         for (const e of form.querySelectorAll("input[type=file][required]")) if (!e.files.length) this.attach(e, goodFile(e.accept));
-        const sends = inside.filter((e) => e.matches("button:not([type=button],[type=reset]),input[type=submit],input[type=image]"));
+        const sends = inside.filter((e) => !risky(e) && e.matches("button:not([type=button],[type=reset]),input[type=submit],input[type=image]"));
         return inside.find((e) => this.needsValue(e)) ?? sends.find((e) => !/cancel|back|close|previous/i.test(label(e))) ?? sends[0];
       }
       const box = this.boxOf(this.lead);

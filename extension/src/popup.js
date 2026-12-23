@@ -1,4 +1,4 @@
-import { isLocalUrl } from "./guard.js";
+import { isLocalUrl, isWebUrl, isAllowed, allow, pattern } from "./guard.js";
 
 const $ = (id) => document.getElementById(id);
 const say = (text) => { $("note").textContent = text; };
@@ -25,13 +25,32 @@ if (running) {
   go.textContent = "Stop the goblin";
   go.disabled = false;
   go.onclick = async () => { await chrome.runtime.sendMessage({ type: "stop" }); window.close(); };
-} else if (!isLocalUrl(tab?.url)) {
-  say("I only work on localhost.");
+} else if (!isWebUrl(tab?.url)) {
+  say("I can't play here.");
   $("time").disabled = true;
-  $("warning").textContent = "Open your local site in this tab, then click the icon again.";
+  $("warning").textContent = "Open your site in this tab, then click the icon again.";
 } else {
-  say("Nice site. Can I break it?");
-  go.disabled = false;
+  const local = isLocalUrl(tab.url), box = $("ok");
+  const show = (on) => {
+    say(on ? "Nice site. Can I break it?" : "This isn't localhost. May I?");
+    box.checked = on;
+    go.disabled = $("time").disabled = !on;
+  };
+  show(await isAllowed(tab.url));
+  if (!local) {
+    const origins = [pattern(tab.url)];
+    $("let").hidden = false;
+    $("host").textContent = new URL(tab.url).host;
+    $("warning").textContent = "Only on a site that is yours, or with the owner's permission. He sends real forms, and what he types stays there. He won't press buttons that pay or delete.";
+    box.onchange = async () => {
+      const on = box.checked;
+      // Chrome asks too, and it only does right after a click
+      const asked = on ? chrome.permissions.request({ origins }).catch(() => false) : chrome.permissions.remove({ origins }).catch(() => {});
+      await allow(tab.url, on);
+      if (on && !await asked) await allow(tab.url, false);
+      show(await isAllowed(tab.url));
+    };
+  }
   go.onclick = async () => {
     go.disabled = true;
     const duration = Number(document.querySelector("[name=t]:checked").value) * 1000;

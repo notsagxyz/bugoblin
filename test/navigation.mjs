@@ -50,7 +50,7 @@ try {
   await page.goto(`${base}/leave`);
   await release(page, "15");
   report = await openReport();
-  assert.equal((await lastRun(report)).reason, "left localhost");
+  assert.equal((await lastRun(report)).reason, "left the site");
   await report.close();
   console.log("ok ends when the page leaves localhost");
 

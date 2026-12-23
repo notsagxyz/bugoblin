@@ -1,4 +1,4 @@
-import { isLocalUrl } from "./guard.js";
+import { isLocalUrl, isAllowed, pattern, stays } from "./guard.js";
 import { KINDS, fingerprint, plan, compare } from "./bugs.js";
 
 const MAX_SHOTS = 15;
@@ -14,8 +14,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const EARLY = "page-hook";
 async function listenEarly(url) {
   await hush();
-  const { protocol, host } = new URL(url);
-  const script = { id: EARLY, js: ["src/page-hook.js"], matches: [`${protocol}//${host}/*`], runAt: "document_start", world: "MAIN", allFrames: true, persistAcrossSessions: false };
+  const script = { id: EARLY, js: ["src/page-hook.js"], matches: [pattern(url)], runAt: "document_start", world: "MAIN", allFrames: true, persistAcrossSessions: false };
   // Chrome 116 to 118 do not know about frames without an address
   await chrome.scripting.registerContentScripts([{ ...script, matchOriginAsFallback: true }]).catch(() => chrome.scripting.registerContentScripts([script])).catch(() => {});
 }
@@ -27,12 +26,12 @@ async function release(tabId) {
   await chrome.scripting.executeScript({ target: { tabId }, files: ["src/goblin-art.js", "src/goblin.js", "src/dom.js", "src/probes.js", "src/checks.js", "src/forms.js", "src/lists.js", "src/shop.js", "src/tricks.js", "src/chaos.js"] });
   if (!run) return;
   const remaining = Math.max(0, run.duration - (Date.now() - run.startedAt));
-  await chrome.tabs.sendMessage(tabId, { type: "go", remaining, total: run.duration, seed: run.seed + run.pages, bugs: run.bugs.length, memory: run.memory, repeat: run.repeat });
+  await chrome.tabs.sendMessage(tabId, { type: "go", remaining, total: run.duration, seed: run.seed + run.pages, bugs: run.bugs.length, memory: run.memory, repeat: run.repeat, guest: !isLocalUrl(run.url) });
 }
 
 async function start({ tabId, duration }) {
   const tab = await chrome.tabs.get(tabId);
-  if (!isLocalUrl(tab.url)) throw new Error("Bugoblin only runs on localhost.");
+  if (!await isAllowed(tab.url)) throw new Error("I need your OK for this site first.");
   if (run) throw new Error("The goblin is already loose. Stop it first.");
   run = {
     tabId, windowId: tab.windowId, url: tab.url, duration,
@@ -71,7 +70,7 @@ async function repeat(id, reportTab) {
   if (run) throw new Error("The goblin is already loose. Stop it first.");
   const { lastRun } = await chrome.storage.local.get("lastRun");
   const bug = [...(lastRun?.bugs ?? []), ...(lastRun?.unseen ?? [])].find((b) => b.id === id);
-  if (!bug || !isLocalUrl(bug.url)) throw new Error("This bug can't be repeated.");
+  if (!bug || !await isAllowed(bug.url)) throw new Error("This bug can't be repeated.");
   if (lastRun.repeatTab) await chrome.tabs.remove(lastRun.repeatTab).catch(() => {});
   const tab = await chrome.tabs.create({ url: "about:blank" });
   const [first, ...rest] = plan(bug), { url } = first;
@@ -212,8 +211,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
   await ready;
   if (!run || run.tabId !== tabId || !info.status) return;
-  if (run.repeat && !run.pages && !isLocalUrl(tab.url)) return;
-  if (!isLocalUrl(tab.url)) { if (info.status === "complete") finish("left localhost"); return; }
+  if (run.repeat && !run.pages && !stays(run.url, tab.url)) return;
+  if (!stays(run.url, tab.url)) { if (info.status === "complete") finish("left the site"); return; }
   if (info.status === "loading") {
     chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", files: ["src/page-hook.js"], injectImmediately: true }).catch(() => {});
   } else {

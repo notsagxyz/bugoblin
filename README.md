@@ -4,7 +4,7 @@
   <a href="https://notsagxyz.github.io/bugoblin/"><img src="https://img.shields.io/badge/website-play_with_him-f6a6c1?style=flat-square&labelColor=2c1338" alt="Website"></a>
   <a href="https://github.com/notsagxyz/bugoblin/releases/latest"><img src="https://img.shields.io/github/v/release/notsagxyz/bugoblin?style=flat-square&labelColor=2c1338&color=f6a6c1" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Chrome-116%2B-3a4fe0?style=flat-square&labelColor=2c1338" alt="Chrome 116 or newer">
-  <img src="https://img.shields.io/badge/runs_on-localhost_only-6fbf44?style=flat-square&labelColor=2c1338" alt="Runs on localhost only">
+  <img src="https://img.shields.io/badge/runs_on-localhost_first-6fbf44?style=flat-square&labelColor=2c1338" alt="Runs on localhost, and elsewhere only if you say so">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ff6b35?style=flat-square&labelColor=2c1338" alt="MIT license"></a>
   <a href="https://ko-fi.com/notsag"><img src="https://img.shields.io/badge/Ko--fi-%E2%99%A5_support-f6a6c1?style=flat-square&labelColor=2c1338" alt="Support on Ko-fi"></a>
 </p>
@@ -114,7 +114,7 @@ To update, replace that folder with the one from the [latest release](https://gi
 
 <img src="docs/popup.png" width="280" align="right" alt="The popup, with 15, 30 and 60 second runs and a button to release the goblin">
 
-1. Open your site on `localhost`.
+1. Open your site on `localhost`, or [any other site you let him into](#other-sites).
 2. Click the Bugoblin icon and pick 15, 30 or 60 seconds.
 3. Press **Release the goblin** and watch.
 
@@ -126,7 +126,7 @@ Nothing broken at hand? `npm run demo` starts the mug shop from the GIF at `http
 
 ## Before you let him in
 
-He submits forms for real, which is why he refuses to work outside `localhost`, `*.localhost` and `127.0.0.1`.
+He submits forms for real, which is why he stays on `localhost`, `*.localhost` and `127.0.0.1` until you tell him otherwise.
 
 | | |
 |---|---|
@@ -141,6 +141,18 @@ He submits forms for real, which is why he refuses to work outside `localhost`, 
 
 He picks what to do at random, so two runs can find different things, and an empty report does not mean there are no bugs. Give him 60 seconds on a site with several pages. He can't see inside frames from other sites, and he goes by the names of the fields to know which ones belong together, so `date1` and `date2` tell him nothing. The phone is skipped on sites that refuse to be shown in a frame.
 
+### Other sites
+
+On any other site the popup shows a switch, and it is off. Turn it on, say yes to Chrome, and he can work on that site and no other. He remembers it until you turn it off.
+
+**Only do it on a site that is yours, or with the owner's permission.** What he types into the forms stays there, and real people may see it. A staging copy with test data is the best place for him.
+
+Out there he is more careful:
+
+- He leaves alone the buttons and forms that pay, order, delete or remove, going by their text in English, Spanish and a few words of French, German and Portuguese. A button that only shows an icon, with no name, can slip through.
+- He never repeats your requests without your login.
+- The run ends if the page takes him to another site.
+
 ## Development
 
 The extension is plain JavaScript with no build step. Edit `extension/`, then reload it in `chrome://extensions`.
@@ -154,7 +166,8 @@ The extension is plain JavaScript with no build step. Edit `extension/`, then re
 | `npm run test:detect` | Checks that he finds every bug on the careless pages in `test/pages.mjs` and none on the careful ones |
 | `npm run test:repeat` | Repeats a bug on a page that still has it, one that was fixed and one that is gone |
 | `npm run test:report` | Checks what is new, what is gone and what is ignored from one run to the next |
-| `npm run test:navigation` | Checks reloads, Stop and the localhost limit |
+| `npm run test:navigation` | Checks reloads, Stop and what happens when the page goes elsewhere |
+| `npm run test:guest` | Checks the switch for other sites, and that he never pays or deletes there |
 | `npm run test:site` | Scrolls through the website on desktop and phone sizes |
 
 Run `npm install` first. The browser tests use your installed Chrome.

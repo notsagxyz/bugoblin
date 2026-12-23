@@ -1,6 +1,6 @@
 // tricks that fill in a whole form and then look at what became of it
 globalThis.BugoblinForms ??= (() => {
-  const { SKIP, sleep, short, label, isTypable, visible, all: every, lines, shown } = globalThis.BugoblinDom;
+  const { SKIP, risky, sleep, short, label, isTypable, visible, all: every, lines, shown } = globalThis.BugoblinDom;
   const { regrets, objects, praises, clashes, sane, hintOf, isNumeric, dated, side, asDate, brokenRule, drift } = globalThis.BugoblinProbes;
   const LISTS = "[role=combobox]:not(input),[aria-haspopup=listbox]:not(input)";
   const SENDS = "button:not([type=button],[type=reset]),input[type=submit],input[type=image]";
@@ -105,7 +105,7 @@ globalThis.BugoblinForms ??= (() => {
       if (isTypable(el) && !el.matches(SKIP)) groups.get(node).push(el);
     }
     return [...groups].map(([node, fields]) => {
-      const sends = node.matches("form") ? every(SENDS).filter((e) => e.form === node && visible(e)) : run.boxOf(node.querySelector("input,textarea,select"))?.sends ?? [];
+      const sends = node.matches("form") ? every(SENDS).filter((e) => e.form === node && visible(e) && !risky(e)) : run.boxOf(node.querySelector("input,textarea,select"))?.sends ?? [];
       return { node, fields, send: sends.find((e) => !BACK.test(label(e))) };
     }).filter((f) => f.send && !LOOKS.test(label(f.send)));
   }
