@@ -130,7 +130,7 @@
   const carries = (body, { value, names }) => entries(body).some(([key, v]) => {
     if (v instanceof File) return v.name === value;
     if (typeof v === "object" && v !== null) return false;
-    const text = String(v), named = called(key, names);
+    const text = v === null ? "" : String(v), named = called(key, names);
     if (!value.trim()) return named && !text.trim();
     const day = /^\d{4}-\d\d-\d\d/.test(value) && Math.abs(Date.parse(text) - Date.parse(value)) < 864e5;
     const same = text === value || day || (text.trim() !== "" && Number(text) === Number(value));
@@ -147,7 +147,7 @@
     if (sent.pair) return sent.pair.value === null || carries(body, sent.pair) ? tell("took", `${method} ${url}`) : undefined;
     const took = sent.value.trim() ? sent.value : sent.value ? "only spaces" : "nothing";
     if (sent.kind === "upload") return report("upload", `"${sent.name}" ${sent.rule}, but the server took ${sent.value}`, `Accepted in ${method} ${url}`, `upload ${sent.name}`);
-    report("limit", `"${sent.name}" ${sent.rule}, but the page took ${took}`, `The server accepted it in ${method} ${url}`, `limit ${sent.name}`);
+    report("limit", `"${sent.name}" ${sent.rule}, but the page took ${took}`, `The server accepted it in ${method} ${url}`, sent.key);
   };
 
   // private data has to stay private when nobody is logged in: he asks again without the session

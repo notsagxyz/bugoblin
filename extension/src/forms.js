@@ -1,7 +1,7 @@
 // tricks that fill in a whole form and then look at what became of it
 globalThis.BugoblinForms ??= (() => {
-  const { SKIP, risky, sleep, short, label, isTypable, visible, all: every, lines, shown } = globalThis.BugoblinDom;
-  const { regrets, objects, praises, clashes, sane, hintOf, isNumeric, dated, side, asDate, brokenRule, drift } = globalThis.BugoblinProbes;
+  const { SKIP, risky, sleep, short, label, caption, starred, boxed, remarks, isTypable, visible, all: every, lines, shown, route } = globalThis.BugoblinDom;
+  const { regrets, objects, praises, clashes, meaning, misfit, limitKey, mentions, addsUp, complains, sane, hintOf, isNumeric, dated, side, asDate, brokenRule, drift } = globalThis.BugoblinProbes;
   const LISTS = "[role=combobox]:not(input),[aria-haspopup=listbox]:not(input)";
   const SENDS = "button:not([type=button],[type=reset]),input[type=submit],input[type=image]";
   const LOOKS = /search|filter|find|buscar|filtrar/i, BACK = /cancel|back|close|previous|cancelar|volver/i;
@@ -72,10 +72,11 @@ globalThis.BugoblinForms ??= (() => {
     return null;
   }
   // a field that only takes a date from its calendar, so he has to press the day
+  const tags = (el) => el.labels?.length ? el.labels : [{ textContent: caption(el)?.text ?? "" }];
   function calendars(node) {
     const fields = [...node.querySelectorAll("input[readonly],input[aria-haspopup=dialog],input[aria-haspopup=grid],button[aria-haspopup=dialog]")].filter((el) => visible(el) && !el.disabled && !el.closest("[data-bugoblin-ignore],[inert]"));
-    return fields.filter((el) => side({ type: "date", name: el.name, id: el.id, placeholder: el.placeholder, labels: el.labels, getAttribute: (a) => el.getAttribute(a) })).map((el) => ({
-      type: "date", calendar: true, el, name: el.name, id: el.id, placeholder: el.placeholder, labels: el.labels, min: "", max: "", title: label(el), high: "20", low: "5",
+    return fields.filter((el) => side({ type: "date", name: el.name, id: el.id, placeholder: el.placeholder, labels: tags(el), getAttribute: (a) => el.getAttribute(a) })).map((el) => ({
+      type: "date", calendar: true, el, name: el.name, id: el.id, placeholder: el.placeholder, labels: tags(el), min: "", max: "", title: label(el), high: "20", low: "5",
       getAttribute: (a) => el.getAttribute(a),
       read: () => el.value ?? el.innerText,
       async put(run, day) {
@@ -110,9 +111,29 @@ globalThis.BugoblinForms ??= (() => {
     }).filter((f) => f.send && !LOOKS.test(label(f.send)));
   }
   const elements = (node) => node.matches("form") ? [...node.elements] : [...node.querySelectorAll("input,textarea,select")];
+  const grumbles = (f, before) => {
+    const home = boxed(f);
+    return f.getAttribute("aria-invalid") === "true" || (home !== f && lines().some((l) => home.contains(l.owner) && visible(l.owner) && !before.has(l.line) && /\p{L}{2}/u.test(l.line)));
+  };
+  // a day still to come is wrong for a birth or an order that was already made
+  async function putDay(run, el, iso) {
+    const before = new Set(shown()), id = run.id(el);
+    for (const past of run.past.has(id) ? [true] : [false, true]) {
+      const day = past ? iso.replace(/^20(\d)/, (all, n) => `20${n - 1}`) : iso, value = asDate(el, day);
+      if (await put(run, el, value) && !brokenRule(el) && (!el.willValidate || el.validity.valid) && !grumbles(el, before)) { if (past) run.past.add(id); return { iso: day, value }; }
+    }
+    return null;
+  }
   async function prepare(run, node) {
     run.lead = run.insist = run.enter = null;
+    const before = new Set(shown());
     run.fillAround(null, null, elements(node));
+    const days = elements(node).filter((f) => isTypable(f) && !f.matches(SKIP) && visible(f) && dated(f) && !run.past.has(run.id(f)));
+    if (days.length) await sleep(80);
+    for (const f of days.filter((d) => d.isConnected && grumbles(d, before))) {
+      run.past.add(run.id(f));
+      await put(run, f, run.usual(f));
+    }
     for (const list of node.querySelectorAll(LISTS)) {
       if (!visible(list) || list.matches(SKIP) || run.filled.has(list)) continue;
       await run.click(list, true);
@@ -157,10 +178,10 @@ globalThis.BugoblinForms ??= (() => {
     all(run) {
       const found = [];
       for (const form of forms(run)) {
-        const dates = dateLists(form.node), pairs = clashes([...form.fields, ...dates, ...calendars(form.node)]);
+        const dates = dateLists(form.node), pairs = clashes([...form.fields, ...dates, ...calendars(form.node)], (f) => f.localName && run.past.has(run.id(f)));
         for (const list of dates) if (list.whole) pairs.push({ first: list, last: list, values: [`${list.middle}-02-31`], never: true });
         for (const pair of pairs) {
-          const key = `clash ${location.pathname} ${title(pair.first)} ${title(pair.last)}`;
+          const key = `clash ${route()} ${title(pair.first)} ${title(pair.last)}`;
           found.push({ ...form, ...pair, key: pair.never ? `${key} never` : key });
         }
       }
@@ -210,6 +231,91 @@ globalThis.BugoblinForms ??= (() => {
     }
   };
 
+  // presses the button with values the form should turn down. All of one kind go together, and the
+  // fields that did not complain get a second try alone, because one bad field can hide another
+  const KINDS = ["wrong", "missing", "long"], ENTRY = /log ?in|sign ?in|iniciar|ingresar|entrar|acceder/i;
+  const misfits = {
+    all(run) {
+      const found = [];
+      for (const form of forms(run)) {
+        if (ENTRY.test(label(form.send))) continue;
+        for (const how of KINDS) {
+          const list = form.fields.filter((f) => f.type !== "search" && !LOOKS.test(hintOf(f))).map((field) => ({ field, ...misfit(field, how, { must: starred(field), note: `${remarks(field)} ${field.placeholder ?? ""}` }) })).filter((t) => t.value !== undefined);
+          if (list.length) found.push({ ...form, how, list, key: `${how} ${route()} ${form.fields.map((f) => f.name || f.id || label(f)).join()}` });
+        }
+      }
+      return found;
+    },
+    alone(form, one) { return { ...form, list: [one], one: true, key: `${form.key} > ${label(one.field)}` }; },
+    async play(run, { node, send, how, list, key, one }) {
+      run.played.add(key);
+      const done = (t) => run.played.add(one ? key : `${key} > ${label(t.field)}`);
+      await prepare(run, node);
+      const calm = new Set(shown());
+      let tried = [];
+      // a page that corrects it on the spot is doing its job
+      for (const t of list) if (t.field.isConnected && await put(run, t.field, t.value)) tried.push({ ...t, name: label(t.field) }); else done(t);
+      // the browser stops these by itself, and they would hide the rest
+      if (node.matches("form") && !node.noValidate) for (const t of tried.filter((t) => !t.field.validity.valid)) { done(t); await put(run, t.field, run.usual(t.field)); tried = tried.filter((x) => x !== t); }
+      if (!tried.length || !send.isConnected || send.disabled || send.getAttribute("aria-disabled") === "true") return;
+      const names = tried.map((t) => `"${t.name}"`), list3 = (all) => all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0];
+      await run.walk(tried[0].field);
+      await run.step(how === "missing" ? `Leave ${list3(names)} empty` : `Type ${list3(tried.map((t) => `${t.value.length >= 40 && t.took ? t.took.replace(/^\d+$/, "$& characters") : `"${t.value}"`} into "${t.name}"`))}`);
+      const bugs = tried.filter((t) => t.rule).map((t) => t.endless
+        ? { kind: "endless", message: `"${t.name}" has no length limit, the page took 5000 characters`, key: "endless", el: t.field }
+        : { kind: "limit", message: `"${t.name}" ${t.rule}, but the page took ${t.took ?? t.value}`, key: limitKey(t.name, t.rule), el: t.field });
+      const { field, value, name } = tried[0];
+      run.typed({ value, name, names: [field.name, field.id, name], rule: tried[0].rule ?? "is long", pair: { value: null } });
+      run.clash = bugs.length ? { kind: "limit", bugs: bugs.map(({ el, ...b }) => b), values: value.length > 1 && value.length < 100 ? [value] : ["\n"] } : null;
+      const old = shown(), { no, news, said, gone } = await submit(run, send);
+      const claim = run.clash;
+      run.clash = null;
+      run.typed(null);
+      const told = tried.filter(({ field: f }) => {
+        if (!f.isConnected) return false;
+        // some complain as soon as he leaves the field
+        if (grumbles(f, calm)) return true;
+        const home = boxed(f), notes = `${f.getAttribute("aria-describedby") ?? ""} ${f.getAttribute("aria-errormessage") ?? ""}`.split(" ");
+        return f.getAttribute("aria-invalid") === "true" || news.some((l) => /\p{L}{2}/u.test(l.line) && (home !== f && home.contains(l.owner) || (l.owner.id && notes.includes(l.owner.id))));
+      });
+      told.forEach(done);
+      if (told.length && told.length < tried.length) run.played.add(`${key} partly`);
+      if (no || told.length || !bugs.length) return;
+      const angry = said.some((l) => objects(l) || regrets(l));
+      const count = !angry && tried.length === 1 && tried[0].numeric && said.find((l) => !complains(l) && (mentions(l, value) || addsUp(old, l, value)));
+      const proof = run.verdict(said, claim, gone) ?? (count ? `The page now shows: ${short(count, 200)}` : null) ?? (run.took && !angry ? `The server accepted it in ${run.took}` : null);
+      if (!proof) return;
+      tried.forEach(done);
+      const seen = new Set();
+      for (const bug of bugs) if (!seen.has(bug.key)) { seen.add(bug.key); if (bug.kind === "endless") run.faults.add("endless"); run.notice({ ...bug, detail: `He pressed "${label(send)}" and nothing stopped him.\n${proof}` }); }
+      await run.shot();
+    }
+  };
+  const strict = (t) => !!t.rule && !t.endless;
+  const odd = {
+    name: "odd",
+    recall(run, { key }) { return misfits.all(run).find((f) => f.key === key) ?? single.recall(run, { key }); },
+    pick(run) {
+      if (left(run) < 4000 || run.detour || (run.plays.get("odd") ?? 0) >= run.total / 3000) return null;
+      // the form complained about some of them, and nobody said a word about the others
+      const quiet = single.all(run).find((f) => run.played.has(`${f.key.split(" > ")[0]} partly`) && !run.played.has(f.key));
+      return quiet ?? misfits.all(run).find((f) => !run.played.has(f.key) && f.list.some(strict)) ?? null;
+    },
+    play: (run, target) => misfits.play(run, target)
+  };
+  const single = {
+    name: "single",
+    all: (run) => misfits.all(run).filter((f) => f.list.length > 1).flatMap((f) => f.list.map((t) => misfits.alone(f, t))),
+    recall(run, { key }) { return [...this.all(run), ...misfits.all(run)].find((f) => f.key === key); },
+    pick(run) {
+      if (left(run) < 4000 || run.detour || (run.plays.get("single") ?? 0) >= run.total / 5000) return null;
+      // a form with no other rules only gets the long texts, and one field without a limit is enough to know
+      const plain = left(run) < run.total / 3 && !run.faults.has("endless") && misfits.all(run).find((f) => !run.played.has(f.key) && !f.list.some(strict));
+      return this.all(run).find((f) => run.played.has(f.key.split(" > ")[0]) && !run.played.has(f.key) && strict(f.list[0])) ?? (plain || null);
+    },
+    play: (run, target) => misfits.play(run, target)
+  };
+
   // never the same word twice, or he would find what he left the last time
   const any = (letters) => letters[Math.floor(Math.random() * letters.length)];
   const word = () => Array.from({ length: 3 }, () => any("bdfgklmnprstvz") + any("aeiou")).join("").replace(/^./, (c) => c.toUpperCase());
@@ -224,9 +330,9 @@ globalThis.BugoblinForms ??= (() => {
       const found = [];
       for (const form of forms(run)) {
         if (form.fields.some((f) => f.type === "password")) continue;
-        const text = form.fields.find((f) => f.matches("input[type=text],input:not([type]),textarea") && !isNumeric(f) && !dated(f) && !PRIVATE.test(hintOf(f)));
+        const text = form.fields.find((f) => f.matches("input[type=text],input:not([type]),textarea") && !isNumeric(f) && !meaning(f) && !/^\d+$/.test(sane(f)) && !PRIVATE.test(hintOf(f)));
         const days = form.fields.filter((f) => /^(date|text)$/.test(dated(f) ?? "")).slice(0, 2);
-        if (text || days.length) found.push({ ...form, text, days, key: `saved ${location.pathname} ${form.fields.map((f) => f.name || f.id || label(f)).join()}` });
+        if (text || days.length) found.push({ ...form, text, days, key: `saved ${route()} ${form.fields.map((f) => f.name || f.id || label(f)).join()}` });
       }
       return found;
     },
@@ -236,7 +342,7 @@ globalThis.BugoblinForms ??= (() => {
     },
     async play(run, { node, send, text, days, key }) {
       run.played.add(key);
-      const old = text?.value ?? "";
+      const old = run.first.get(text) ?? text?.value ?? "";
       await prepare(run, node);
       const mark = `Goblin ${word()}`, name = text && label(text), typed = [];
       if (text) {
@@ -244,8 +350,8 @@ globalThis.BugoblinForms ??= (() => {
       }
       const dates = [];
       for (const el of days) {
-        const birth = sane(el).includes("1990"), iso = birth ? "1990-08-19" : side(el) === "last" ? "2031-10-23" : "2031-08-19", value = asDate(el, iso);
-        if (await put(run, el, value) && !brokenRule(el) && (!el.willValidate || el.validity.valid)) { dates.push({ name: label(el), iso, value }); typed.push(`"${value}" into "${label(el)}"`); } else await put(run, el, sane(el));
+        const birth = sane(el).includes("1990"), iso = birth ? "1990-08-19" : side(el) === "last" ? "2031-10-23" : "2031-08-19", day = await putDay(run, el, iso);
+        if (day) { dates.push({ name: label(el), ...day }); typed.push(`"${day.value}" into "${label(el)}"`); } else await put(run, el, run.usual(el));
       }
       if (!typed.length || !send.isConnected || send.disabled) return;
       if (!node.noValidate && elements(node).some((f) => f.willValidate && !f.validity.valid)) return;
@@ -254,8 +360,11 @@ globalThis.BugoblinForms ??= (() => {
       const kept = { key, mark: text ? mark : null, field, name, old, button, dates, href: location.href };
       run.keeping = { ...kept, stage: "sent" };
       run.typed({ value: text ? mark : dates[0].value, name: name ?? dates[0].name, names: [field, name], rule: "has to stay", pair: { value: null } });
-      const { no, news, said } = await submit(run, send);
+      const seen = new Set(shown()), { no, news, said } = await submit(run, send);
       run.typed(null);
+      const picky = days.filter((el) => el.isConnected && !run.past.has(run.id(el)) && grumbles(el, seen));
+      // the day was the problem, so the rest deserves another go
+      if (picky.length) { for (const el of picky) run.past.add(run.id(el)); run.played.delete(key); return; }
       if (no || said.some((l) => !praises(l) && (objects(l) || regrets(l)))) return;
       this.shifted(run, dates, said);
       const cheer = said.find((l) => praises(l)), proof = cheer ? `The page said: ${short(cheer, 80)}` : run.took ? `The server accepted it in ${run.took}` : run.savedAt ? "The page kept it in the browser storage" : null;
@@ -321,9 +430,9 @@ globalThis.BugoblinForms ??= (() => {
     },
     async both(run, { node, send, text, fields, key }) {
       run.played.add(key);
-      const name = label(text), button = label(send), old = text.value.trim(), href = location.href, field = text.name || text.id;
+      const name = label(text), button = label(send), href = location.href, field = text.name || text.id;
+      let old = text.value.trim();
       const other = old && fields.find((f) => f !== text && f.value.trim() && f.matches("input[type=text],input:not([type]),textarea") && !dated(f) && !isNumeric(f));
-      if (old && !other) return;
       await run.step("Open the same page in a second tab");
       const doc = await run.sprite.tab(href);
       if (!doc) return;
@@ -331,6 +440,9 @@ globalThis.BugoblinForms ??= (() => {
       const twin = (el, d) => every(el.localName, d)[every(el.localName).indexOf(el)];
       const there = { text: twin(text, doc), send: twin(send, doc), other: other && twin(other, doc) };
       if (!there.text || !there.send || (other && !there.other) || label(there.text) !== name || label(there.send) !== button) return;
+      // empty in a fresh tab means the text was only his leftovers, not something the page keeps
+      if (!there.text.value.trim()) old = "";
+      if (old && !other) return;
       const [mine, theirs] = [`Goblin ${word()}`, `Goblin ${word()}`];
       await prepare(run, node);
       const was = old && there.text.value;
@@ -363,10 +475,11 @@ globalThis.BugoblinForms ??= (() => {
       await sleep(250);
       if (run.stopped || !has(theirs) || has(mine)) return;
       const detail = `He opened the page twice. In the first tab he saved "${mine}", and then in the second one "${theirs}". Only the second is left.`;
+      if (!old && input(field)?.value === theirs) return;
       if (!old) return run.notice({ kind: "overwrite", message: `Using "${button}" in two tabs keeps only what the last one added`, detail, key: `tabs ${button}` });
       if (input(field)?.value === was) run.notice({ kind: "overwrite", message: `Saving "${label(other)}" in a second tab undoes what was saved in "${name}"`, detail, key: `tabs ${button}` });
     }
   };
 
-  return { clash, saved, tabs, forms, prepare, put, submit };
+  return { clash, saved, odd, single, tabs, forms, prepare, put, submit };
 })();

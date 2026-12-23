@@ -8,17 +8,93 @@ globalThis.BugoblinDom ??= (() => {
   const MONEY = /\b(pay|buy|purchase|donate|withdraw|bid|pagar|paga|comprar|compra|donar|transferir|acheter|payer|kaufen|bezahlen|kaufe)\b|\b(place|confirm|complete|submit|send|finish)\b.{0,12}\b(order|booking|payment|transfer)\b|\border now\b|\b(transfer|send|wire) (money|funds)\b|\b(realizar|hacer|confirmar|finalizar)\b.{0,8}\b(pedido|pago|reserva)\b/i;
   const WIPE = /\b(delete|remove|destroy|erase|wipe|eliminar|borrar|quitar|supprimer|l[oö]schen|excluir)\b/i;
   const CARD = "[autocomplete*=cc-],[name*=cardnumber i],[name*=card-number i],[name*=card_number i],[id*=cardnumber i],[id*=card-number i],[id*=card_number i]";
+  // a bin says the same without a word
+  const BIN = /trash|(?<![a-z])bin(?![a-z])|garbage|delete|remove|erase|destroy|dustbin|papelera|basura|eliminar|borrar/i;
+  const drawn = (el) => [el, ...el.querySelectorAll("*")].flatMap((e) => [e.getAttribute("class"), e.id, e.getAttribute("href"), e.getAttribute("xlink:href"), e.getAttribute("src"), e.getAttribute("alt"), e.getAttribute("data-icon"), e.getAttribute("data-testid"), e.getAttribute("name"), e.localName === "title" || /icon|symbol/i.test(e.className) ? e.textContent : ""]).filter(Boolean).join(" ").replace(/([a-z])([A-Z])/g, "$1 $2");
+  const wipes = (el) => {
+    if (!drawing(el)) return false;
+    // next to each row, a drawing nobody can name may well be the one that deletes it
+    return BIN.test(`${drawn(el)} ${label(el)}`) || (label(el) === "icon" && !!el.closest("tr,li,[role=row],[role=listitem]"));
+  };
   let guest = false;
   const visit = (on) => { guest = on; };
-  const risky = (el) => guest && !!el && (MONEY.test(words(el)) || WIPE.test(words(el)) || !!el.form?.querySelector(CARD));
+  const risky = (el) => guest && !!el && (MONEY.test(words(el)) || WIPE.test(words(el)) || wipes(el) || !!el.form?.querySelector(CARD));
   const words = (el) => `${label(el)} ${(el.innerText ?? "").slice(0, 120)} ${el.title ?? ""}`.replace(/\s+/g, " ");
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const short = (s, n = 40) => { s = String(s).replace(/\s+/g, " ").trim(); return s.length > n ? `${s.slice(0, n)}…` : s; };
   // a select inside its label brings all its options along
   const labelled = (el) => el.labels?.[0]?.innerText.replace(el.matches("select") ? el.innerText : "", "").trim();
-  const label = (el) => short(el.getAttribute("aria-label") || labelled(el) || el.placeholder ||
-    (el.matches("input[type=checkbox],input[type=radio]") ? el.name || `${el.type}` : el.matches("input[type=submit],input[type=button],input[type=reset]") ? el.value || el.type : el.matches("input,textarea,select") ? el.name : el.innerText) || el.title || el.id || el.tagName.toLowerCase());
+  const FIELD = "input:not([type=hidden],[type=submit],[type=button],[type=reset],[type=image]),textarea,select", TICK = "[type=checkbox],[type=radio]";
+  const HINTLESS = /^(type|write|enter|start typing|escrib\w+|ingres\w+)( (here|text|something|a value|your answer|aqui|aquí|texto))?\W*$|^\W*(select|choose|seleccion\w+|eleg\w+)\b|^[dmyah\d\W]*$/i;
+  // the biggest box around a field that has no other field in it
+  function boxed(el) {
+    let node = el;
+    for (let i = 0; i < 5; i++) {
+      const next = node.parentElement;
+      if (!next || next.matches("form,body,main,dialog,[role=dialog]") || next.querySelectorAll(FIELD).length > 1 || next.querySelector("button:not([type=button]),input[type=submit]")) break;
+      node = next;
+    }
+    return node;
+  }
+  // what is written around a field, up to the next one
+  function remarks(el) {
+    const home = boxed(el), said = [home === el ? "" : home.innerText];
+    for (let near = home.nextSibling; near && !(near.nodeType === 1 && (near.matches(`${FIELD},button`) || near.querySelector(FIELD))); near = near.nextSibling) said.push(near.nodeType === 3 ? near.data : near.innerText ?? "");
+    for (const id of (el.getAttribute("aria-describedby") ?? "").split(/\s+/)) said.push(id && el.getRootNode().getElementById?.(id)?.innerText);
+    return said.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  }
+  // most forms put the name next to the field and never tie the two together
+  function find(el) {
+    if (!el.matches?.(FIELD) || el.matches(TICK)) return null;
+    const ids = el.getAttribute("aria-labelledby")?.split(/\s+/).map((id) => el.getRootNode().getElementById?.(id)).filter(Boolean) ?? [];
+    if (ids.length) return { tag: ids[0], text: ids.map((n) => n.innerText).join(" "), sure: true };
+    const text = (n) => (n.nodeType === 3 ? n.data : n.innerText ?? "").replace(/\s+/g, " ").trim();
+    const fine = (t) => t.length < 60 && /\p{L}{2}/u.test(t);
+    const home = boxed(el);
+    for (let node = el, i = 0; i < 5 && node.parentElement; node = node.parentElement, i++) {
+      for (let near = node.previousSibling; near; near = near.previousSibling) {
+        if (near.nodeType === 3 ? !near.data.trim() : near.nodeType !== 1) continue;
+        if (near.nodeType === 1 && (near.matches(FIELD) || near.querySelector(FIELD))) return null;
+        const tag = near.nodeType === 1 ? near.matches("label") ? near : near.querySelector("label") : null;
+        if (tag && (!tag.control || tag.control === el) && fine(text(tag))) return { tag, text: text(tag), sure: home.contains(tag) };
+        if (near.nodeType === 1 && (near.matches("h1,h2,h3,h4,h5,h6,button,a,script,style,ul,ol,table,[role=alert]") || !visible(near))) { if (near.matches("script,style,button,a")) continue; break; }
+        if (fine(text(near))) return { tag: near.nodeType === 1 ? near : null, text: text(near), sure: false };
+        break;
+      }
+      const after = node.nextElementSibling;
+      if (after?.matches("label") && !after.control && fine(text(after)) && home.contains(after)) return { tag: after, text: text(after), sure: true };
+      const cell = node.matches("td") && node.closest("table")?.tHead?.rows[0]?.cells[node.cellIndex];
+      if (cell && fine(text(cell))) return { tag: cell, text: text(cell), sure: true };
+      if (node.parentElement.matches("form,body,main,dialog,[role=dialog]")) break;
+    }
+    return null;
+  }
+  let captions = new WeakMap(), captionsAt = -Infinity;
+  function caption(el) {
+    if (performance.now() - captionsAt > 500) { captions = new WeakMap(); captionsAt = performance.now(); }
+    if (!captions.has(el)) captions.set(el, el.nodeType ? find(el) : null);
+    return captions.get(el);
+  }
+  // the star is often drawn by the stylesheet
+  function starred(el) {
+    if (el.required || el.getAttribute("aria-required") === "true") return true;
+    const found = el.labels?.[0] ? { tag: el.labels[0], text: el.labels[0].innerText } : caption(el);
+    if (!found) return false;
+    const drawn = ["::before", "::after"].some((part) => found.tag && getComputedStyle(found.tag, part).content.includes("*"));
+    return drawn || /^\s*\*|\*\s*:?\s*$|\((required|obligatorio|requerido)\)/i.test(found.text);
+  }
+  const clean = (text) => text?.replace(/^[\s*]+|[\s*:]+$/g, "");
+  function nameOf(el) {
+    const near = caption(el), hint = el.placeholder;
+    if (near?.sure) return clean(near.text);
+    return hint && !HINTLESS.test(hint) ? hint : clean(near?.text) || hint;
+  }
+  // <i class="bi bi-upload">
+  const drawing = (el) => el.matches("i,svg,img") || (!el.innerText?.trim() && !!el.querySelector("svg,img,i"));
+  const picture = (el) => `${/(?:^|\s)(?:fa|bi|icon|mdi|ti|ri|pi|lucide|glyphicon)-(?!solid|regular|brands|fw|lg)([a-z]+(?:-[a-z]+)?)/i.exec([el, ...el.querySelectorAll("i,svg")].map((e) => e.getAttribute("class") ?? "").join(" "))?.[1].replace(/-/g, " ") ?? ""} icon`.trim();
+  const label = (el) => short(el.getAttribute("aria-label") || labelled(el) || nameOf(el) ||
+    (el.matches("input[type=checkbox],input[type=radio]") ? el.name || `${el.type}` : el.matches("input[type=submit],input[type=button],input[type=reset]") ? el.value || el.type : el.matches("input,textarea,select") ? el.name : el.innerText) || el.title || el.id || (drawing(el) ? picture(el) : el.tagName.toLowerCase()));
   const isTypable = (el) => el.isContentEditable || el.matches("textarea,input:not([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio],[type=image],[type=color],[type=range],[type=file])");
   const visible = (el) => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
   // most custom checkboxes are a real one at opacity 0 with a drawing on top
@@ -92,7 +168,17 @@ globalThis.BugoblinDom ??= (() => {
     }
     return [...all(TARGETS, doc), ...extra].filter((el) => !el.matches(SKIP) && usable(el) && el.getBoundingClientRect().width > 2 && !LEAVE.test(`${label(el)} ${el.getAttribute("href") ?? ""}`) && !risky(el));
   }
-  const mouseOnly = (el) => !el.matches(FOCUSABLE) && !el.closest(FOCUSABLE) && !el.querySelector(FOCUSABLE);
+  // the arrow of a list or the calendar of a date only repeat what the field next to them does
+  const EXTRA = /trash|delete|remove|close|clear|eye|password|plus|minus|\bx\b/i;
+  function helper(el) {
+    if (el.innerText?.trim() || EXTRA.test(`${el.getAttribute("class")} ${el.title} ${el.innerHTML}`)) return false;
+    for (let node = el.parentElement, i = 0; node && i < 4 && !node.matches("form,body,main"); node = node.parentElement, i++) {
+      const stops = [...node.querySelectorAll(FOCUSABLE)].filter((e) => !e.matches("label") && e.tabIndex >= 0 && !e.disabled && e.checkVisibility({ checkVisibilityCSS: true }));
+      if (stops.length) return stops.length === 1 && stops[0].matches(`${FIELD},[tabindex],[role=combobox]`);
+    }
+    return false;
+  }
+  const mouseOnly = (el) => !el.matches(FOCUSABLE) && !el.closest(FOCUSABLE) && !el.querySelector(FOCUSABLE) && !helper(el);
 
   // text split by frameworks into several nodes still reads as one line
   function lines(doc = document) {
@@ -168,5 +254,5 @@ globalThis.BugoblinDom ??= (() => {
     return worst && selector(worst);
   }
 
-  return { SKIP, LEAVE, visit, risky, sleep, short, label, isTypable, visible, selector, all, roots, up, box, within, at, candidates, mouseOnly, lines, shown, still, snapshot, card, texts, context, kin, route, overflowing };
+  return { SKIP, LEAVE, visit, risky, sleep, short, label, caption, starred, boxed, remarks, isTypable, visible, selector, all, roots, up, box, within, at, candidates, mouseOnly, lines, shown, still, snapshot, card, texts, context, kin, route, overflowing };
 })();

@@ -52,7 +52,7 @@ globalThis.BugoblinChecks ??= (() => {
       const look = `${owner.localName} ${owner.className} ${owner.style.cssText} ${owner.parentElement?.className} ${owner.parentElement?.parentElement?.className}`;
       looks.set(look, (looks.get(look) ?? 0) + 1);
       if (looks.get(look) > 3 || looks.size > 300) continue;
-      if (!/[\p{L}\p{N}]/u.test(line) || owner.closest("[disabled],[aria-disabled=true],[aria-hidden=true],[data-bugoblin-ignore],option") || !visible(owner)) continue;
+      if (!/[\p{L}\p{N}]/u.test(line) || owner.closest("[disabled],[aria-disabled=true],.disabled,.is-disabled,[class*=--disabled],[aria-hidden=true],[data-bugoblin-ignore],option") || !visible(owner)) continue;
       const style = getComputedStyle(owner), [r, g, b, a] = rgba(style.color);
       const size = parseFloat(style.fontSize), large = size >= 24 || (size >= 18.6 && Number(style.fontWeight) >= 700);
       const back = a > 60 && backdrop(owner, obstacles);

@@ -2,7 +2,7 @@
 globalThis.BugoblinTricks ??= (() => {
   const { SKIP, sleep, short, label, visible, box, all: every, candidates, lines, shown, still, snapshot, route } = globalThis.BugoblinDom;
   const { complains, praises, regrets, waits, files, fits, strangeAddresses } = globalThis.BugoblinProbes;
-  const { clash, saved, tabs } = globalThis.BugoblinForms;
+  const { clash, saved, odd, single, tabs } = globalThis.BugoblinForms;
   const { cart, coupon, comma } = globalThis.BugoblinShop;
   const { search } = globalThis.BugoblinLists;
 
@@ -47,6 +47,12 @@ globalThis.BugoblinTricks ??= (() => {
       await sleep(850);
       const now = new Set(snapshot().split("\n"));
       if (location.href === from && !gone.some((l) => now.has(l))) {
+        // what is missing may never have belonged to that address, so he looks at how it starts out
+        const doc = await run.sprite.tab(from);
+        if (doc) await sleep(400);
+        const fresh = doc && new Set(lines(doc).filter((l) => visible(l.owner)).map((l) => still(l.line)));
+        run.sprite.putPhoneAway();
+        if (run.stopped || (fresh && !gone.some((l) => fresh.has(l)))) return;
         run.notice({ kind: "history", message: `Back returns to ${from.replace(location.origin, "")}, but the page does not change`, key: `back ${route(from)}` });
       }
     }
@@ -78,6 +84,7 @@ globalThis.BugoblinTricks ??= (() => {
       if (run.stopped || !el.isConnected || el.disabled) return;
       const before = new Set(shown().map(still)), marks = new Map(lines().map((l) => [l.owner, l.owner.firstChild])), spoken = run.spoken, flags = document.querySelectorAll("[aria-invalid=true]").length;
       const button = label(el), answered = `${mode === "expired" ? "expired " : ""}`;
+      run.calmly = before;
       run.sabotage = null;
       run.retried = false;
       run.crashed = false;
@@ -136,10 +143,10 @@ globalThis.BugoblinTricks ??= (() => {
       if (left(run) < 7000 || (run.plays.get("slow") ?? 0) >= run.total / 24000) return null;
       return first(run, new Map([...run.askers].filter(([, a]) => !run.failing.has(`${a.method} ${a.url}`)).sort(([, a], [, b]) => (a.method === "GET") - (b.method === "GET"))), "slow");
     },
-    async play(run, { el, id }) {
+    async play(run, { el, id }, sure = false) {
       run.played.add(`slow ${id}`);
       const { method, url, lead } = run.askers.get(id), name = label(el), seen = run.replies = new Set();
-      run.fillAround(el, lead);
+      if (!sure) run.fillAround(el, lead);
       await run.walk(el);
       await sleep(250);
       await run.rest();
@@ -157,6 +164,12 @@ globalThis.BugoblinTricks ??= (() => {
         await run.click(el, true);
         await sleep(250);
         if (seen.has("more")) run.notice({ kind: "duplicate", message: `Pressing "${name}" again while it is still sending sends ${method} ${url} twice`, detail: "The first answer was two seconds away.", key: `${method} ${url}` });
+      }
+      // a field that looks things up asks the same address, so what was slow may not be the button
+      if (still && method === "GET" && !sure) {
+        for (let i = 0; i < 25 && run.flying && !run.stopped; i++) await sleep(100);
+        await sleep(300);
+        return run.stopped || !el.isConnected ? undefined : this.play(run, { el, id }, true);
       }
       if (still) run.notice({ kind: "slow", message: `On a slow connection "${name}" gives no sign that anything is happening`, detail: `${method} ${url} took two seconds, and the page did not change in the first one.`, key: "slow" });
       for (let i = 0; i < 20 && run.flying && !run.stopped; i++) await sleep(100);
@@ -301,5 +314,5 @@ globalThis.BugoblinTricks ??= (() => {
     }
   };
 
-  return [clash, saved, back, search, cart, coupon, comma, failing("error"), slow, tabs, upload, race, failing("offline"), failing("expired"), address, full, reload, drag];
+  return [clash, odd, saved, back, search, cart, coupon, comma, single, failing("error"), slow, tabs, upload, race, failing("offline"), failing("expired"), address, full, reload, drag];
 })();

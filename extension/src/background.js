@@ -1,5 +1,6 @@
 import { isLocalUrl, isAllowed, pattern, stays } from "./guard.js";
 import { KINDS, fingerprint, plan, compare } from "./bugs.js";
+import { check } from "./update.js";
 
 const MAX_SHOTS = 15;
 const TRAIL = 8, MOVES = 14;
@@ -181,6 +182,7 @@ async function finish(reason, missing) {
 async function handle(msg, sender) {
   await ready;
   if (msg.type === "status") return { running: !!run };
+  if (msg.type === "update") { await check(msg.seen); return { ok: true }; }
   if (msg.type === "start") { await start(msg); return { ok: true }; }
   if (msg.type === "repeat") { await repeat(msg.id, sender.tab.id); return { ok: true }; }
   if (msg.type === "ignore") { await ignore(msg.id, msg.on); return { ok: true }; }
@@ -207,6 +209,9 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   handle(msg, sender).then(reply, (e) => reply({ error: e.message }));
   return true;
 });
+
+chrome.runtime.onStartup.addListener(() => check());
+chrome.runtime.onInstalled.addListener(() => check());
 
 chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
   await ready;

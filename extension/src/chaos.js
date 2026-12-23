@@ -2,8 +2,8 @@
   if (globalThis.__bugoblinChaos) return;
   globalThis.__bugoblinChaos = true;
 
-  const { SKIP, LEAVE, visit, risky, sleep, short, label, isTypable, visible, all: every, roots, box, within, at, candidates, mouseOnly, lines, shown, snapshot, card, texts, context, kin, route, overflowing } = globalThis.BugoblinDom;
-  const { XSS, PASSWORD, SQL, regrets, objects, praises, waits, isNumeric, strange, sane, goodFile, brokenRule, garbage, negativeMoney, complains, mentions, addsUp } = globalThis.BugoblinProbes;
+  const { SKIP, LEAVE, visit, risky, sleep, short, label, isTypable, visible, all: every, roots, box, within, at, candidates, mouseOnly, lines, shown, still, snapshot, card, texts, context, kin, route, overflowing } = globalThis.BugoblinDom;
+  const { XSS, PASSWORD, SQL, regrets, objects, praises, waits, isNumeric, dated, strange, sane, goodFile, brokenRule, limitKey, garbage, negativeMoney, complains, mentions, addsUp } = globalThis.BugoblinProbes;
   const { scan, heavy, phone, views, isDark, sums, order, total, samePicture } = globalThis.BugoblinChecks;
   const { rows, filterOf, filtered, turner, turned, counted, search } = globalThis.BugoblinLists;
   const CHEERS = ["Broke it!", "Hehehe!", "Crunch!", "Mine now!", "Oops!", "Snack time!"];
@@ -16,12 +16,12 @@
   const HARM = /delete|remove|destroy/i;
   const leads = (a) => a.matches("a[href]") && a.origin === location.origin && !FILE.test(a.pathname) && !HARM.test(a.href) && !LEAVE.test(a.href) && route(a.href) !== route();
   // buttons that rightly do nothing when there is nothing to do
-  const IDLE = /clear|reset|prev|next|back|undo|redo|close|cancel|dismiss|refresh|reload/i, NAMELESS = /^(\W*|button|div|span|x|ok)$/i;
+  const IDLE = /clear|reset|prev|next|back|undo|redo|close|cancel|dismiss|refresh|reload/i, NAMELESS = /^(\W*|button|div|span|x|ok|(.* )?icon)$/i;
   const SENDS = /\b(register|sign ?up|log ?in|sign ?in|save|send|create|add|submit|continue|next|post|update|search|pay|order|check ?out|apply|subscribe|join|book|confirm|publish|guardar|enviar|crear|agregar|siguiente|continuar|registrar|reservar|confirmar|aceptar)\b/i;
   const LISTS = "[role=combobox]:not(input),[aria-haspopup=listbox]:not(input)";
   const digest = (text) => { let h = 0; for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0; return h; };
-  const MAPS = ["visits", "turns", "crowds", "plays", "pages", "frontier", "presses", "spent"];
-  const SETS = ["played", "noticed", "scanned", "tamed", "vocal", "failing", "alive", "gone", "lasting", "faults"];
+  const MAPS = ["visits", "turns", "crowds", "plays", "pages", "frontier", "presses", "spent", "given"];
+  const SETS = ["played", "noticed", "scanned", "tamed", "vocal", "failing", "alive", "gone", "lasting", "faults", "past"];
   let active = null;
 
   class Run {
@@ -51,6 +51,7 @@
       this.loads = (memory?.loads ?? 0) + 1;
       this.pending = new Set();
       this.filled = new WeakMap();
+      this.first = new WeakMap();
       this.watched = new WeakSet();
       this.answered = new WeakSet();
       this.changes = 0;
@@ -79,7 +80,7 @@
       this.abort = new AbortController();
       const { signal } = this.abort;
       document.addEventListener("bugoblin:bug", (e) => {
-        try { const bug = JSON.parse(e.detail); if (/^(exception|rejection|console|fragile)$/.test(bug.kind)) this.effects++; if (bug.kind === "fragile") this.crashed = true; this.bug(bug); } catch {}
+        try { const bug = JSON.parse(e.detail); if (/^(exception|rejection|console|fragile)$/.test(bug.kind)) this.effects++; if (bug.kind === "fragile") this.crashed = true; if (/does not handle it/.test(bug.message)) this.pending.add(this.unhandled(bug)); else this.bug(bug); } catch {}
       }, { signal });
       document.addEventListener("bugoblin:took", (e) => { this.took = JSON.parse(e.detail); }, { signal });
       document.addEventListener("bugoblin:refused", (e) => this.refused(JSON.parse(e.detail)), { signal });
@@ -147,8 +148,8 @@
     // whatever way he got to it, that button stays unpressed
     behave(e) {
       if (e.type === "click" && e.isTrusted) return;
-      const el = e.type === "submit" ? e.submitter ?? e.target.querySelector("button:not([type=button],[type=reset]),input[type=submit]") ?? e.target.elements[0] : e.composedPath()[0].closest?.("button,a,input,[role=button],[onclick]");
-      if (!risky(el)) return;
+      const el = e.type === "submit" ? e.submitter ?? e.target.querySelector("button:not([type=button],[type=reset]),input[type=submit]") ?? e.target.elements[0] : e.composedPath()[0].closest?.("button,a,input,[role=button],[onclick]") ?? e.composedPath()[0];
+      if (!el?.matches || !risky(el)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
     }
@@ -180,7 +181,7 @@
       this.effects++;
       const action = new URL(e.submitter?.getAttribute("formaction") || e.target.getAttribute("action") || e.target.baseURI, e.target.baseURI);
       if (action.origin !== location.origin) e.preventDefault();
-      const broken = this.clash ?? (!this.keeping && this.probe?.rule && { kind: "limit", message: `"${this.probe.name}" ${this.probe.rule}, but the page took ${this.probe.value.trim() || (this.probe.value ? "only spaces" : "nothing")}`, key: `limit ${this.probe.name}`, values: [this.probe.value] });
+      const broken = this.clash ?? (!this.keeping && this.probe?.rule && { kind: "limit", message: `"${this.probe.name}" ${this.probe.rule}, but the page took ${this.probe.value.trim() || (this.probe.value ? "only spaces" : "nothing")}`, key: this.probe.key, values: [this.probe.value] });
       if (!e.defaultPrevented && e.target.method === "post" && action.origin === location.origin) this.claim = broken && { ...broken, form: this.shape(e.target), where: `POST ${action.pathname}` };
       const { claim } = this;
       setTimeout(() => { if (this.claim === claim) this.claim = null; }, 4000);
@@ -243,7 +244,7 @@
     // plenty of apps have forms without a form tag, so the nearest box with a button that sends will do
     boxOf(el) {
       for (let node = el.parentElement; node && !node.matches("body,main,[role=main]"); node = node.parentElement) {
-        const sends = [...node.querySelectorAll("button,[role=button],input[type=button]")].filter((b) => visible(b) && !risky(b) && SENDS.test(b.value || b.innerText || label(b)));
+        const sends = [...node.querySelectorAll("button,[role=button],input[type=button]")].filter((b) => (b.form ?? null) === (el.form ?? null) && visible(b) && !risky(b) && SENDS.test(b.value || b.innerText || label(b)));
         if (sends.length) return node.querySelectorAll("input,textarea,select").length > 15 || sends.length > 2 ? null : { node, sends };
       }
       return null;
@@ -287,7 +288,7 @@
       if (all.includes(again)) return again;
       const doubt = all.find((el) => this.doubtful(el));
       if (doubt) return doubt;
-      if ((this.spent.get(route()) ?? 0) > Math.max(5000, this.total * 0.12)) {
+      if ((this.spent.get(route()) ?? 0) > Math.max(5000, this.total * (route() === route(this.home) ? 0.3 : 0.12))) {
         const ways = all.filter((el) => leads(el) && !this.pages.has(route(el.href)) && !this.visits.has(this.id(el)));
         if (ways.length) return this.pick(ways);
         this.overdue = true;
@@ -301,7 +302,7 @@
     // "Add to cart" says little when there are twenty of them
     called(el) {
       const name = label(el), of = context(el);
-      return of && every(el.localName).filter((e) => label(e) === name).length > 1 ? `"${name}" of "${of}"` : `"${name}"`;
+      return of && (/icon$/.test(name) || every(el.localName).filter((e) => label(e) === name).length > 1) ? `"${name}" of "${of}"` : `"${name}"`;
     }
     formOf(el) { return `${route()} ${el.form ? [...el.form.elements].map((f) => f.name || f.id).join() : this.id(el)}`; }
 
@@ -384,7 +385,7 @@
       settled("after");
       if (pressable) await this.judge(el, id, name, kind, this.changes > before || this.effects > acts || place() !== path || scrollY !== scroll || ![focus, el].includes(document.activeElement));
       if (place() !== path && items) await this.compare(items, name);
-      if (mouseOnly(el) && this.changes > before) this.notice({ kind: "keyboard", message: `"${this.target}" works with the mouse, but the keyboard can't reach it`, detail: el.outerHTML.slice(0, 300), key: `reach ${el.localName}.${el.classList[0] ?? id}` });
+      if (mouseOnly(el) && this.changes > before) this.notice({ kind: "keyboard", el, message: `${name} works with the mouse, but the keyboard can't reach it`, detail: `Go through the page with the Tab key: it never stops here. A <button> would fix it.\n${el.outerHTML.slice(0, 300)}`, key: `reach ${el.localName}.${el.classList[0] ?? id}` });
       if (place() !== path) this.route = { from, text };
       const opened = every(MODAL).find((d) => !dialogs.has(d) && visible(d));
       if (opened) await this.escape(opened);
@@ -511,7 +512,11 @@
       for (const f of fields) {
         if (f.type === "file" && f.required && !f.matches("[disabled]")) this.attach(f, goodFile(f.accept));
         if (f.matches(SKIP) || !visible(f)) continue;
-        if (isTypable(f)) this.write(f, sane(f));
+        if (isTypable(f)) {
+          this.write(f, this.usual(f));
+          // many pages only read a field once he leaves it
+          if (f.form) this.blur(f);
+        }
         else if (f.matches("input[type=checkbox],input[type=radio]") && f.required && f.validity.valueMissing) f.click();
         else if (f.matches("select") && f.required && !f.value) {
           f.value = [...f.options].find((o) => o.value && !o.disabled)?.value ?? "";
@@ -532,11 +537,27 @@
       const { typedInto: el, wrote } = this;
       if (method === "GET" && el && !el.form?.contains(this.press?.el) && wrote?.trim() && address.includes(wrote)) this.searchers.set(this.id(el), { url, el });
     }
+    // an error in the console is no harm if the page told the visitor about it
+    async unhandled(bug) {
+      const { calmly } = this, told = () => calmly && shown().some((l) => !calmly.has(still(l)) && (regrets(l) || complains(l)));
+      for (let i = 0; i < 6; i++) { if (told()) return; await sleep(100); }
+      if (!told()) this.bug(bug);
+    }
     lost(press, why) {
+      if (press && /\b(reset|clear|limpiar|vaciar|restablecer)\b/i.test(label(press.el))) return;
       const gone = press?.fields.filter((f) => f.isConnected && visible(f) && !f.value) ?? [];
       if (gone.length && gone.length === press.fields.length) this.notice({ kind: "lost", message: `"${label(gone[0])}" was emptied after ${why}`, key: `lost ${label(gone[0])}` });
     }
+    // the day a page fills in by itself is one it likes, and some only take days gone by
+    usual(el) {
+      if (!dated(el)) return sane(el);
+      const id = this.id(el), day = this.given.get(id) ?? el.value;
+      if (this.past.has(id)) return sane(el, true);
+      return /\d/.test(day) && !(el.min && day < el.min) && !(el.max && day > el.max) ? day : sane(el);
+    }
     write(el, value) {
+      if (!this.first.has(el)) this.first.set(el, el.value);
+      if (dated(el) && !this.given.has(this.id(el))) this.given.set(this.id(el), el.value);
       if (el.isContentEditable) el.textContent = value;
       else {
         const proto = el.matches("textarea") ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
@@ -547,7 +568,7 @@
     }
     async type(el, helping) {
       let value;
-      if (helping) value = sane(el);
+      if (helping) value = this.usual(el);
       else {
         const list = strange(el), turn = this.turns.get(this.id(el)) ?? 0;
         this.turns.set(this.id(el), turn + 1);
@@ -560,7 +581,7 @@
         // the first time he fills it in like anyone would, to get to what comes after
         this.tamed.add(this.formOf(el));
         this.turns.set(this.id(el), 0);
-        value = sane(el);
+        value = this.usual(el);
       }
       if (this.move) Object.assign(this.move, { value, fresh });
       await this.step(!value ? `Leave "${name}" empty` : !value.trim() ? `Type only spaces into "${name}"` :
@@ -574,7 +595,7 @@
       if (helping) { this.filled.set(el, el.value); return; }
       this.lead = el;
       this.helped = 0;
-      this.filled.set(el, sane(el));
+      this.filled.set(el, this.usual(el));
       // a page that corrects the value on the spot is doing its job
       const kept = !el.isContentEditable && el.value === value;
       this.typed(!kept ? null : { value, name, rule: brokenRule(el), numeric: isNumeric(el), signed: el.min !== "" && Number(el.min) < 0, names: [el.name, el.id, name] });
@@ -596,6 +617,7 @@
       if (el.isConnected && !el.value && !this.stopped) this.notice({ kind: "field", message: `"${name}" stays empty when you type in it`, key: `lands ${name}` });
     }
     typed(probe) {
+      if (probe?.rule) probe.key ??= limitKey(probe.name, probe.rule);
       this.probe = probe;
       document.dispatchEvent(new CustomEvent("bugoblin:typed", { detail: JSON.stringify(this.probe?.rule ? this.probe : null) }));
     }
@@ -644,9 +666,12 @@
       }
       if (twice && el.isConnected && !el.disabled) fire("dblclick");
     }
-    notice(bug) {
+    // stays still until the picture is taken, or it would show what he did next
+    shot() { return Promise.race([Promise.all(this.pending), sleep(900)]); }
+    notice({ el, ...bug }) {
       if (this.noticed.has(bug.message)) return;
       this.noticed.add(bug.message);
+      if (el?.isConnected) this.sprite.mark(box(el));
       this.bug(bug);
     }
     // the server said no: fine, as long as the page tells the user
@@ -715,7 +740,7 @@
       const fresh = all.filter((l) => !probe.before.has(l.line) && !complains(l.line) && !l.owner.closest("[role=alert]") && visible(l.owner));
       if (probe.rule) {
         const shown = fresh.find((l) => mentions(l.line, probe.value) || addsUp([...probe.before], l.line, probe.value));
-        if (shown) this.notice({ kind: "limit", message: `"${probe.name}" ${probe.rule}, but the page took ${probe.value}`, detail: `The page now shows: ${shown.line}`, key: `limit ${probe.name}` });
+        if (shown) this.notice({ kind: "limit", message: `"${probe.name}" ${probe.rule}, but the page took ${probe.value}`, detail: `The page now shows: ${shown.line}`, key: probe.key });
       }
       if (probe.value.startsWith("-") && !probe.signed) {
         const owed = fresh.find((l) => negativeMoney(l.line));
@@ -770,13 +795,13 @@
     }
     // a form that loads a new page is judged there
     async judged(status) {
-      const { form, where, kind, message, detail, key } = this.claim, claim = this.claim;
+      const { form, where, kind, message, detail, key, bugs = [{ kind, message, key }] } = this.claim, claim = this.claim;
       this.claim = null;
       if (status >= 400) return;
       await sleep(300);
       const again = every("form").some((f) => visible(f) && this.shape(f) === form);
       const proof = !this.stopped && this.verdict(shown(), claim, !again);
-      if (proof) this.notice({ kind, message, detail: [detail, `Sent with ${where}. ${proof}`].filter(Boolean).join("\n"), key });
+      if (proof) for (const bug of bugs) this.notice({ ...bug, detail: [detail, `Sent with ${where}. ${proof}`].filter(Boolean).join("\n") });
     }
     async endure() {
       const { what, back } = this.detour, from = performance.now();
@@ -835,8 +860,10 @@
       // two copies of the page at once, so a slow moment says nothing
       this.busy.push([performance.now(), Infinity]);
       this.phase = "phone";
+      const from = performance.now();
       const others = this.repeat ? [] : [...this.pages].filter(([key]) => key !== route() && !this.gone.has(key)).map(([, href]) => href);
       for (const href of [location.href, ...others].slice(0, 4)) {
+        if (href !== location.href && performance.now() - from > 5000) break;
         const doc = await this.sprite.phone(href);
         if (this.stopped || !doc) break;
         await sleep(600);
@@ -850,8 +877,10 @@
       await this.step("Look at the page in dark mode, at 200% zoom, with big letters and with very long names");
       this.busy.push([performance.now(), Infinity]);
       this.phase = "looks";
+      const from = performance.now();
       const others = this.repeat ? [] : [...this.pages].filter(([key]) => key !== route() && !this.gone.has(key)).map(([, href]) => href);
       for (const href of [location.href, ...others].slice(0, 3)) {
+        if (href !== location.href && performance.now() - from > 5000) break;
         const doc = await this.sprite.tab(href);
         if (this.stopped || !doc) break;
         await sleep(350);
@@ -862,8 +891,8 @@
       this.phase = undefined;
     }
     async nextTrick() {
-      // forms in a dialog are gone once he sends them, so these two can't wait
-      for (const trick of globalThis.BugoblinTricks.slice(0, 2)) {
+      // forms in a dialog are gone once he sends them, so these can't wait
+      for (const trick of globalThis.BugoblinTricks.slice(0, 3)) {
         const target = trick.pick(this);
         if (!target) continue;
         this.typed(null);
@@ -875,11 +904,11 @@
       }
       if (this.lead || this.enter) return false;
       const count = (trick) => this.plays.get(trick.name) ?? 0;
-      // a server that fails is what breaks most pages, so that one comes up twice as often
-      const turn = (trick) => count(trick) * (trick.name === "error" ? 0.5 : 1);
-      for (const trick of globalThis.BugoblinTricks.slice(2).sort((a, b) => turn(a) - turn(b))) {
+      // a server that fails breaks most pages and bad values come right after, so those two come up twice as often
+      const turn = (trick) => count(trick) * (/^(error|single)$/.test(trick.name) ? 0.5 : 1);
+      for (const trick of globalThis.BugoblinTricks.slice(3).sort((a, b) => turn(a) - turn(b))) {
         const target = trick.pick(this);
-        if (!target || (this.calm < 2 && target !== this.route && trick.name !== "address")) continue;
+        if (!target || (this.calm < 2 && target !== this.route && !/^(address|coupon)$/.test(trick.name))) continue;
         this.calm = 0;
         this.plays.set(trick.name, count(trick) + 1);
         this.typed(null);
@@ -1012,6 +1041,9 @@
         this.arrive();
         if (!await this.nextTrick()) {
           const el = this.next();
+          const age = performance.now() - this.arrivedAt;
+          // a slow page has nothing to press until it is done loading
+          if (!el && (age < 2000 || (age < 6000 && (this.flying || performance.now() - this.changedAt < 700)))) { await sleep(200); continue; }
           this.idle = el ? 0 : this.idle + 1;
           const enough = !this.lead && !this.insist && (this.bored || (this.overdue && this.elsewhere()));
           this.overdue = false;

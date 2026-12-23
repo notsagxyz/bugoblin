@@ -49,11 +49,12 @@ globalThis.BugoblinProbes ??= (() => {
   }
   // plenty of fields are type="text" and only the name says what goes in them
   const HINTS = [
-    [/e-?mail/, "goblin@example.com"], [/pass(word|phrase|wd)?\b|\bpwd/, SANE.password], [/card.?(number|no\b)|cc-?num/, "4242424242424242"], [/\bcv[cv]\b|cvc|security.?code/, "123"],
-    [/expir|\bexp\b|mm ?\/ ?yy/, "12/34"], [/phone|mobile|\btel\b/, "5550100199"], [/zip|postal|post.?code/, "90210"], [/\burl\b|website|link/, SANE.url], [/quantity|\bqty\b|\bage\b|amount|price/, "1"],
-    [/country/, "Argentina"], [/\bcity|town/, "Goblinville"], [/address|street/, "12 Cave Street"], [/first.?name|given/, "Gob"], [/last.?name|surname|family/, "Goblinson"], [/user.?name|login|nick/, "goblin"], [/\byear/, "2030"], [BIRTH, "1990-06-15"], [/\bdate|fecha/, "2030-06-15"]
+    [/e-?mail|\bcorreo\b/, "goblin@example.com"], [/pass(word|phrase|wd)?\b|\bpwd/, SANE.password], [/card.?(number|no\b)|cc-?num/, "4242424242424242"], [/\bcv[cv]\b|cvc|security.?code/, "123"],
+    [/expir|\bexp\b|mm ?\/ ?yy/, "12/34"], [/phone|mobile|\btel\b|\bfax\b|whatsapp|contact.?n(o\b|um)|telefon|celular|\bmovil/, "5550100199"], [/zip|postal|post.?code|\bplz\b|\bcep\b/, "90210"], [/\burl\b|website|link/, SANE.url], [/quantity|\bqty\b|\bage\b|amount|price|cantidad|\bedad\b|precio|importe|\bmonto\b/, "1"],
+    [/country|\bpais\b/, "Argentina"], [/\bcity|town|ciudad|localidad/, "Goblinville"], [/address|street|direccion|domicilio|\bcalle\b/, "12 Cave Street"], [/last.?name|surname|family|apellido/, "Goblinson"], [/first.?name|given|\bnombre\b/, "Gob"], [/user.?name|login|nick/, "goblin"], [/\byear/, "2030"], [BIRTH, "1990-06-15"], [/\bdate|fecha/, "2030-06-15"]
   ];
-  const hintOf = (f) => [f.name, f.id, f.autocomplete, f.placeholder, f.getAttribute?.("aria-label"), f.labels?.[0]?.textContent].filter(Boolean).join(" ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/_/g, " ").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const named = (f) => f.labels?.[0]?.textContent ?? globalThis.BugoblinDom?.caption(f)?.text;
+  const hintOf = (f) => [f.name, f.id, f.autocomplete, f.placeholder?.replace(/^(type|enter|write|select|choose)\b/i, ""), f.getAttribute?.("aria-label"), named(f)].filter(Boolean).join(" ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/_/g, " ").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   function worded(f) {
     const hint = hintOf(f);
     const guess = HINTS.find(([re]) => re.test(hint))?.[1];
@@ -69,10 +70,11 @@ globalThis.BugoblinProbes ??= (() => {
   const LAST = /\b(end|finish|until|till|through|check.?out|return|drop.?off|clos|expir|due|terminat|valid.?to)|\bfin\b|finaliz|hasta|salida|vencimiento|devolucion|cierre/;
   const LEAST = /\bmin(imum)?\b|\blow(est)?\b|minimo/, MOST = /\bmax(imum)?\b|\bhigh(est)?\b|maximo/;
   const AGAIN = /\b(confirm|repeat|again|verify|re.?type|re.?enter)|repet|repita/;
-  const SHAPE = /\b(d{1,2}|m{1,2}|y{2,4}|a{4})([/.-])(d{1,2}|m{1,2})\2(d{1,2}|y{2,4}|a{4})\b/i;
+  const SHAPE = /\b(d{1,2}|m{1,2}|y{2,4}|a{4})([/.-])(d{1,2}|m{1,2})\2(d{1,2}|m{1,2}|y{2,4}|a{4})\b/i;
+  const shapeOf = (f) => [f.placeholder, named(f)].map((t) => t?.match(SHAPE)?.[0]).find(Boolean);
   function dated(f) {
     if (/^(date|datetime-local|month|week)$/.test(f.type)) return f.type;
-    return f.type === "text" && !isNumeric(f) && SHAPE.test(f.placeholder ?? "") ? "text" : null;
+    return f.type === "text" && !isNumeric(f) && shapeOf(f) ? "text" : null;
   }
   function side(f) {
     const hint = hintOf(f), [first, last] = isNumeric(f) ? [LEAST, MOST] : [FIRST, LAST];
@@ -87,11 +89,11 @@ globalThis.BugoblinProbes ??= (() => {
     if (f.type === "month") return `${y}-${m}`;
     if (f.type === "week") return `${y}-W24`;
     if (f.type !== "text") return day;
-    return f.placeholder.match(SHAPE)[0].replace(/[dmya]+/gi, (part) => /d/i.test(part) ? d : /m/i.test(part) ? m : y.slice(-Math.max(part.length, 2)));
+    return shapeOf(f).replace(/[dmya]+/gi, (part) => /d/i.test(part) ? d : /m/i.test(part) ? m : y.slice(-Math.max(part.length, 2)));
   }
   const nameless = (f, words) => (f.name || f.id || "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/[_-]/g, " ").replace(new RegExp(words.source, "g"), "").replace(/\b(from|to)\b|\W/g, "");
   // pairs of fields in one form that can contradict each other, with values that do
-  function clashes(fields) {
+  function clashes(fields, past = () => false) {
     const found = [];
     const family = (f) => isNumeric(f) ? "number" : dated(f);
     for (const last of fields.filter((f) => family(f) && side(f) === "last")) {
@@ -105,7 +107,8 @@ globalThis.BugoblinProbes ??= (() => {
       }
       if (first.list && !first.high || last.list && !last.low) continue;
       // the same day and month, so it reads the same in every country
-      const high = first.high || first.max || (number ? "90" : asDate(first, "2031-07-07")), low = last.low || last.min || (number ? "10" : asDate(last, "2021-07-07"));
+      const [later, sooner] = !number && (past(first) || past(last)) ? [2021, 2011] : [2031, 2021];
+      const high = first.high || first.max || (number ? "90" : asDate(first, `${later}-07-07`)), low = last.low || last.min || (number ? "10" : asDate(last, `${sooner}-07-07`));
       if (number ? Number(high) <= Number(low) : family(last) !== "text" && high <= low) continue;
       found.push({ first, last, values: [high, low], says: number ? "can be lower than" : "can be earlier than" });
     }
@@ -127,6 +130,43 @@ globalThis.BugoblinProbes ??= (() => {
     if (text.some((l) => showsDay(l, iso))) return null;
     return text.find((l) => showsDay(l, nextDay(iso, -1)) || showsDay(l, nextDay(iso, 1))) ?? null;
   }
+  // what goes in a field that is just type="text", going by its name
+  function meaning(f) {
+    if (/^(email|tel|url)$/.test(f.type)) return f.type;
+    if (dated(f)) return "date";
+    if (f.type !== "text" || isNumeric(f)) return null;
+    const text = hintOf(f);
+    if (/\b(or|and|o|y|subject|asunto|template|body|message|username|usuario|title|format|signature|server|host|domain|list|model|type|brand|plan|case|search|find|filter|buscar)\b|\?/.test(text)) return null;
+    if (/\b(e-?mail|correo)\b/.test(text)) return "email";
+    return /\b(phone|telephone|mobile|cell|tel|fax|whatsapp|telefono|celular|movil|telefone|telefon|contact (no|num|number))\b/.test(text) ? "tel" : null;
+  }
+  // "up to 250 characters", "0/250"
+  function stated(text) {
+    text = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const LETTERS = "(?:characters|chars|letters|caracteres|letras|zeichen)";
+    const found = text.match(new RegExp(`(?:max(?:imum|imo)?|up to|at most|no more than|limit(?:ed to)?|hasta|maximo)\\D{0,12}(\\d{1,4}) ?${LETTERS}`, "i")) ?? text.match(new RegExp(`(\\d{1,4}) ?${LETTERS} ?(?:max|or less|or fewer|limit|left|remaining|como max)`, "i")) ?? text.match(/(?:^|\s)\d{1,4} ?\/ ?(\d{2,4})(?:\s|$)/);
+    return found ? Number(found[1]) : null;
+  }
+  const range = ({ min, max }) => min && max ? `accepts ${min} to ${max}` : min ? `starts at ${min}` : `stops at ${max}`;
+  const IS = { email: "asks for an email", tel: "asks for a phone number", url: "asks for a web address", date: "asks for a date" };
+  // one value the field should turn down: of the wrong kind, missing or far too long
+  function misfit(f, how, { must = f.required, note = "" } = {}) {
+    const kind = meaning(f), name = { email: "an email", tel: "a phone number" }[kind];
+    if (how === "missing") return must ? { value: "", rule: "is required", took: "nothing" } : null;
+    if (how === "wrong") {
+      const lo = isNumeric(f) ? limit(f.min) : null, hi = isNumeric(f) ? limit(f.max) : null, by = limit(f.step) || 1;
+      if (lo !== null || hi !== null) return { value: plain(hi !== null ? hi + by : lo - by), rule: range(f), numeric: true };
+      if (kind === "date") return f.type === "text" ? { value: asDate(f, "2030-02-31"), rule: IS.date, took: "31 February" } : null;
+      return kind === "email" ? { value: "not-an-email", rule: IS.email } : kind === "tel" ? { value: "call me", rule: IS.tel } : null;
+    }
+    const most = stated(note), long = (n) => "goblin ".repeat(Math.ceil(n / 7)).slice(0, n - 1) + "!";
+    if (f.maxLength > 0 || kind === "date" || kind === "url" || isNumeric(f) || f.type === "password") return null;
+    if (most) return { value: long(most + 1), rule: `stops at ${most} characters`, took: `${most + 1}` };
+    if (name) return kind === "tel" ? { value: "5".repeat(40), rule: `is ${name}`, took: "40 digits" } : { value: `${"g".repeat(300)}@example.com`, rule: `is ${name}`, took: "312 characters" };
+    return f.type === "textarea" ? { value: long(20000), rule: null, took: "20000 characters" } : f.type === "text" && !/^\d+$/.test(worded(f)) ? { value: long(5000), rule: "has no limit", took: "5000 characters", endless: true } : null;
+  }
+  // taking the wrong kind of thing, too much of it or nothing at all are different bugs
+  const limitKey = (name, rule) => `limit ${name}${/^(asks for|is an? |stops at .* characters)/.test(rule) ? ` ${rule}` : ""}`;
   // values that no field with this name should take, even when the page sets no limits
   function nonsense(f) {
     const hint = hintOf(f), n = Number(f.value);
@@ -136,16 +176,21 @@ globalThis.BugoblinProbes ??= (() => {
       if (n < 0 && /\b(quantity|qty|seats|guests|people|price|salary|duration|weight|height|percent)|cantidad|precio|sueldo|porcentaje/.test(hint)) return "can't be negative";
     }
     if (f.type === "date" && f.value > new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10) && BIRTH.test(hint)) return "can't be in the future";
+    if (f.type === "text" && f.value?.trim()) {
+      const kind = meaning(f);
+      if (kind === "email" && !/^\S+@\S+$/.test(f.value.trim())) return IS.email;
+      if (/^(tel|date)$/.test(kind) && (!/\d/.test(f.value) || /[<>{}]/.test(f.value))) return IS[kind];
+    }
     return null;
   }
-  function sane(f) {
+  function sane(f, past = false) {
     if (isNumeric(f)) {
       const lo = limit(f.min), hi = limit(f.max);
       return plain(lo !== null ? lo + (hi === lo ? 0 : limit(f.step) || 1) : hi !== null ? Math.min(1, hi) : 1);
     }
     if (f.type === "date" && (f.min || f.max)) return side(f) === "last" ? f.max || nextDay(f.min, 30) : f.min || f.max;
     const kind = dated(f);
-    if (kind) return asDate(f, BIRTH.test(hintOf(f)) ? "1990-06-15" : side(f) === "last" ? "2030-12-15" : "2030-06-15");
+    if (kind) return asDate(f, BIRTH.test(hintOf(f)) ? "1990-06-15" : `${past ? 2020 : 2030}-${side(f) === "last" ? 12 : "06"}-15`);
     return SANE[f.type] ?? worded(f);
   }
 
@@ -172,7 +217,7 @@ globalThis.BugoblinProbes ??= (() => {
     if (v.valueMissing) return "is required";
     if (el.required && !el.value.trim()) return "is required";
     if (v.rangeUnderflow || v.rangeOverflow) {
-      return el.min && el.max ? `accepts ${el.min} to ${el.max}` : el.min ? `starts at ${el.min}` : `stops at ${el.max}`;
+      return range(el);
     }
     if (v.stepMismatch && el.step) return `goes in steps of ${el.step}`;
     if (v.typeMismatch) return el.type === "email" ? "asks for an email" : `asks for a ${el.type}`;
@@ -233,5 +278,5 @@ globalThis.BugoblinProbes ??= (() => {
     return found.slice(0, 4);
   }
 
-  return { strangeAddresses, XSS, PASSWORD: SANE.password, SQL, addsUp, files, fits, goodFile, praises, regrets, objects, clashes, hintOf, dated, side, asDate, drift, waits, isNumeric, strange, sane, brokenRule, garbage, negativeMoney, complains, mentions };
+  return { strangeAddresses, XSS, PASSWORD: SANE.password, SQL, addsUp, files, fits, goodFile, praises, regrets, objects, clashes, meaning, misfit, stated, limitKey, hintOf, dated, side, asDate, drift, waits, isNumeric, strange, sane, brokenRule, garbage, negativeMoney, complains, mentions };
 })();

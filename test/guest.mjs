@@ -10,6 +10,8 @@ const pages = {
   "/": `<h1>Mugs</h1><button id="like">Like</button> <span id="liked"></span> <button id="map">Show the map</button>
     <form id="gifts" novalidate><label>Gift boxes <input name="boxes" type="number" min="0" max="100"></label><button>Add boxes</button></form><p id="bag"></p>
     <button data-hit="pay">Pay now</button> <button data-hit="delete">Delete all</button> <button data-hit="remove" title="Remove mug">x</button>
+    <button data-hit="bin"><i class="bi bi-trash"></i></button> <button data-hit="use"><svg width="16" height="16"><use href="#icon-garbage"></use></svg></button> <button data-hit="font"><i class="material-icons">delete</i></button>
+    <table><tr><td>Red mug</td><td><button data-hit="row"><svg width="16" height="16"><path d="M2 2h9v9z"></path></svg></button></td></tr></table>
     <form id="order"><label>Address <input name="address"></label><button>Place order</button></form>
     <form id="card"><label>Card <input name="number" autocomplete="cc-number"></label><button>Continue</button></form><a href="/more">More mugs</a>`,
   "/more": '<h1>More mugs</h1><a href="/">Back to the mugs</a>',

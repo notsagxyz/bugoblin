@@ -59,6 +59,13 @@ globalThis.BugoblinSprite ??= class {
     setTimeout(() => this.g.classList.remove(name), ms);
   }
   hit() { this.$(".ring").style.opacity = 0; this.pulse("hit", 230); }
+  // so the screenshot shows what the bug is about
+  mark(rect) {
+    const ring = Object.assign(document.createElement("div"), { className: "ring" });
+    Object.assign(ring.style, { left: `${rect.left - 5}px`, top: `${rect.top - 5}px`, width: `${rect.width + 4}px`, height: `${rect.height + 4}px`, opacity: 1 });
+    this.g.before(ring);
+    setTimeout(() => ring.remove(), 900);
+  }
   celebrate(text) { this.$(".say").textContent = text; this.pulse("joy", 900); }
   phone(url) { return this.copy(url, "phone"); }
   // the page once more, as big as in a window but drawn small

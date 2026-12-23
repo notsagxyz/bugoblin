@@ -62,7 +62,8 @@
 | **Tabs overwrite each other** | What you save in one tab wipes out what you saved in another |
 | **Open to anyone** | Names, emails or orders that the server also gives without logging in |
 | **Impossible combination** | The end date can be earlier than the start, or "Repeat password" can be different |
-| **Ignored limits** | The page or the server takes a value the field does not allow, an age of -1, a birthday in the future, or a total turns negative |
+| **Ignored limits** | The page or the server takes a value the field does not allow, an age of -1, "call me" as a phone number, 31 February, nothing at all in a required field, or a total turns negative |
+| **No length limit** | A name that can have 5000 letters |
 | **Wrong file accepted** | The server takes an `.exe` as a photo |
 | **Database error** | A quote in a field breaks the SQL |
 | **Unescaped HTML** | A harmless `<img>` tag is rendered, or `{{7*7}}` turns into 49 |
@@ -86,7 +87,9 @@
 | **Reading** | Low contrast, in dark mode too, images without alt text, buttons and fields without a name |
 | **Slow to load** | Images over 1 MB, or content that jumps while the page loads |
 
-When he finds a field with limits he tries several values in a row and fills the rest of the form with normal ones, so you can tell which value caused the bug. If your page or your server turns the value down, he does not report it.
+When he finds a field with limits he tries several values in a row and fills the rest of the form with normal ones, so you can tell which value caused the bug.
+
+He also saves every form with emails that are not emails, dates that do not exist, required fields left empty and texts that are far too long. First all at once, and then one by one the fields your form did not complain about. He goes by the names people see, so it works without `type="email"` or any other help from the code. If your page or your server turns the value down, he does not report it.
 
 <p align="center"><img src="docs/limit.png" width="760" alt="A bug in the report: Gift boxes accepts 0 to 100, but the page took 101, with the steps and a screenshot of the shop"></p>
 
@@ -108,7 +111,7 @@ It is not on the Chrome Web Store yet, so you load it by hand:
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and pick the `bugoblin` folder, the one with `manifest.json` inside.
 
-To update, replace that folder with the one from the [latest release](https://github.com/notsagxyz/bugoblin/releases/latest) and press the reload arrow in `chrome://extensions`.
+To update, replace that folder with the one from the [latest release](https://github.com/notsagxyz/bugoblin/releases/latest) and press the reload arrow in `chrome://extensions`. When there is a new version the icon says **new**, and the popup has a link to it.
 
 ## Use
 
@@ -137,7 +140,7 @@ He submits forms for real, which is why he stays on `localhost`, `*.localhost` a
 | **Files** | The ones he uploads are tiny and harmless. The `.exe` is a line of text. |
 | **Links** | He follows the ones to your own pages, after checking that they exist with a request that carries no cookies. He leaves other sites alone and skips links to log out or delete. |
 | **Off limits** | Add `data-bugoblin-ignore` to anything he should not touch. |
-| **Privacy** | Reports, and what he remembers about each site, stay in your browser. No account, no server, no tracking. |
+| **Privacy** | Reports, and what he remembers about each site, stay in your browser. No account, no server, no tracking. Once a day he asks GitHub for the number of the latest version, and sends nothing about you or your sites. |
 
 He picks what to do at random, so two runs can find different things, and an empty report does not mean there are no bugs. Give him 60 seconds on a site with several pages. He can't see inside frames from other sites, and he goes by the names of the fields to know which ones belong together, so `date1` and `date2` tell him nothing. The phone is skipped on sites that refuse to be shown in a frame.
 
@@ -149,7 +152,7 @@ On any other site the popup shows a switch, and it is off. Turn it on, say yes t
 
 Out there he is more careful:
 
-- He leaves alone the buttons and forms that pay, order, delete or remove, going by their text in English, Spanish and a few words of French, German and Portuguese. A button that only shows an icon, with no name, can slip through.
+- He leaves alone the buttons and forms that pay, order, delete or remove, going by their text in English, Spanish and a few words of French, German and Portuguese. He knows the usual trash icons too, but an odd one with no name can slip through.
 - He never repeats your requests without your login.
 - The run ends if the page takes him to another site.
 
@@ -168,6 +171,7 @@ The extension is plain JavaScript with no build step. Edit `extension/`, then re
 | `npm run test:report` | Checks what is new, what is gone and what is ignored from one run to the next |
 | `npm run test:navigation` | Checks reloads, Stop and what happens when the page goes elsewhere |
 | `npm run test:guest` | Checks the switch for other sites, and that he never pays or deletes there |
+| `npm run test:update` | Checks that he tells you about a new version, and keeps quiet when there is none |
 | `npm run test:site` | Scrolls through the website on desktop and phone sizes |
 
 Run `npm install` first. The browser tests use your installed Chrome.

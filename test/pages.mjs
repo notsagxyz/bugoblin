@@ -17,6 +17,22 @@ const month = `
 const mugList = `
       const stock = [["Dawn mug", "Red"], ["River mug", "Blue"], ["Storm mug", "Blue"], ["Ember mug", "Red"], ["Clay mug", "Red"], ["Ocean mug", "Blue"], ["Brick mug", "Red"], ["Night mug", "Blue"], ["Rose mug", "Red"], ["Ice mug", "Blue"], ["Lava mug", "Red"], ["Rain mug", "Blue"]];`;
 
+const group = (name, id, field, star = "") => `<div class="group" id="g-${id}"><div><label class="${star}">${name}</label></div><div>${field}</div><span class="bad"></span></div>`;
+const hiring = `<style>.star::after{content:" *"}.group{margin:8px 0}.pick{display:flex;gap:8px}.pick i{cursor:pointer;width:24px;height:24px;background:#ccc}[type=file]{position:absolute;opacity:0;width:0}.bad{color:#a00}#hire,td,p{overflow-wrap:anywhere}</style>
+    <h1>Hiring</h1>
+    <form id="hire" novalidate>
+      ${group("Full name", "first", '<input placeholder="Type here">', "star")}${group("Email", "email", '<input placeholder="Type here">', "star")}${group("Contact Number", "phone", '<input placeholder="Type here">')}
+      ${group("Resume", "cv", '<input type="file"><div class="pick"><div>No file selected</div><i class="bi bi-upload"></i></div>')}
+      ${group("Date of Application", "date", '<div class="pick"><input placeholder="yyyy-mm-dd"><i class="bi bi-calendar"></i></div>')}${group("Notes", "notes", '<textarea placeholder="Type here"></textarea>')}
+      <button>Save</button> <span id="saved"></span></form>
+    <h2>Clientes</h2><div><table><tr><td>Nombre *</td><td><input id="nombre"></td></tr><tr><td>Correo</td><td><input id="correo"></td></tr><tr><td>Teléfono</td><td><input id="tel"></td></tr></table><button id="guardar" type="button">Guardar</button> <span id="hecho"></span></div>
+    <h2>Review</h2><form id="review">Title: <input name="title"><br>What did you think? <textarea name="opinion"></textarea> <small>Up to 250 characters</small><br><button>Post review</button> <span id="posted"></span></form>
+    <script>
+      let n = 0;
+      const val = (id) => document.querySelector("#g-" + id + " input, #g-" + id + " textarea").value, note = (id, text) => { document.querySelector("#g-" + id + " .bad").textContent = text; };
+      for (const i of document.querySelectorAll("i")) i.onclick = () => { i.classList.toggle("on"); i.parentElement.style.outline = i.matches(".on") ? "2px solid #06c" : ""; i.closest(".group").classList.toggle("open"); };
+    </script>`;
+
 export const pages = {
   broken: `
     <form id="book" novalidate><label>Seats <input name="seats" type="number" min="1" max="8" value="2"></label><label>Guest <input name="guest" required></label><button>Book</button></form>
@@ -36,11 +52,11 @@ export const pages = {
     </script>`,
   careful: `
     <nav><a href="/careful?tab=2">Home</a> <a href="/ok">Prices</a> <a href="#terms">Terms</a> <a href="#tab-two" id="tab">Second tab</a> <a href="/logout">Log out</a></nav>
-    <form id="book"><label>Seats <input name="seats" type="number" min="1" max="8" value="2"></label><label>Guest <input name="guest" pattern=".*\\S.*" required></label>
+    <form id="book"><label>Seats <input name="seats" type="number" min="1" max="8" value="2"></label><label>Guest <input name="guest" maxlength="200" pattern=".*\\S.*" required></label>
       <label>Day <input name="day" type="date" min="2030-01-01"></label><label><input type="checkbox" required> I agree</label><button>Book</button> <span id="booked"></span></form>
     <form id="order" novalidate><label>Boxes <input name="boxes" type="number" min="0" max="100" value="1"></label><button>Order</button> <span id="problem"></span></form>
     <p><input id="hours" type="number" min="0" max="40" aria-label="Hours"><button id="quote">Get quote</button> <output id="price"></output></p>
-    <form id="join" novalidate><input name="nick" placeholder="Nickname"><button>Join</button> <span id="nicks"></span></form>
+    <form id="join" novalidate><input name="nick" maxlength="200" placeholder="Nickname"><button>Join</button> <span id="nicks"></span></form>
     <p><input id="stock" type="number" min="0" max="10" aria-label="Stock"><button id="set">Set stock</button> <output id="left"></output></p>
     <input type="range" min="0" max="10" aria-label="Volume">
     <p id="terms">Discount -$5.00 for members. A setting is undefined until you save it.</p><code>NaN</code>
@@ -66,9 +82,9 @@ export const pages = {
     </script>`,
   "careful-failures": `
     <h1>Account</h1>
-    <form id="contact"><input name="text" placeholder="Message"><button>Send</button> <span id="sent"></span></form>
+    <form id="contact"><input name="text" maxlength="200" placeholder="Message"><button>Send</button> <span id="sent"></span></form>
     <button id="pay">Pay</button> <span id="paid"></span>
-    <form id="profile"><input name="city" placeholder="City"><button>Save city</button> <span id="state"></span></form>
+    <form id="profile"><input name="city" maxlength="200" placeholder="City"><button>Save city</button> <span id="state"></span></form>
     <button id="refresh">Refresh</button> <span id="fresh"></span>
     <button id="draft">Keep draft</button>
     <button id="vote">Vote</button>
@@ -140,7 +156,7 @@ export const pages = {
   "careful-inputs": `
     <h1>New product</h1>
     <form id="photo"><label>Photo <input type="file" name="photo" accept="image/*"></label><button>Upload</button> <span id="up"></span></form>
-    <form id="login"><input name="user" placeholder="User"><input name="password" type="password" placeholder="Password"><button>Log in</button> <span id="hello"></span></form>
+    <form id="login"><input name="user" maxlength="200" placeholder="User"><input name="password" type="password" placeholder="Password"><button>Log in</button> <span id="hello"></span></form>
     <input id="todo" placeholder="New task"><ul id="tasks"></ul>
     <div id="card" role="button" tabindex="0" style="cursor:pointer;padding:8px">Blue mug</div>
     <label style="cursor:pointer"><input type="checkbox"> Gift wrap</label>
@@ -252,7 +268,7 @@ export const pages = {
     <table><tr><td>Subtotal</td><td id="sub"></td></tr><tr><td>Discount</td><td id="less"></td></tr><tr><td>Shipping</td><td>$5.00</td></tr><tr><td>Total</td><td id="sum"></td></tr></table>
     <p>Mugs week! Use the code MUGS15 before Sunday.</p>
     <p><input id="code" placeholder="Coupon code"><button id="use">Apply</button> <span id="said"></span></p>
-    <form id="fresh"><h2>Sell yours</h2><label>Mug <input name="mug" type="text"></label><label>Asking price <input name="price" type="text" inputmode="decimal"></label><button>Put it up</button> <span id="listed"></span></form>
+    <form id="fresh"><h2>Sell yours</h2><label>Mug <input name="mug" maxlength="200" type="text"></label><label>Asking price <input name="price" maxlength="200" type="text" inputmode="decimal"></label><button>Put it up</button> <span id="listed"></span></form>
     <script>
       const all = [["Red mug", 1999, 1], ["Blue mug", 3000, 1]]; let used = false;
       const cash = (c) => "$" + (c / 100).toFixed(2);
@@ -290,7 +306,7 @@ export const pages = {
     </script>`,
   "careful-session": `
     <h1 id="top">Diary</h1><a href="/logout">Log out</a>
-    <form id="entry"><label>Entry <input name="entry"></label><button id="go">Save entry</button> <span id="said"></span></form>
+    <form id="entry"><label>Entry <input name="entry" maxlength="200"></label><button id="go">Save entry</button> <span id="said"></span></form>
     <script>${send}
       if (!localStorage.token) localStorage.token = "abc123";
       entry.onsubmit = async (e) => { e.preventDefault(); if (go.disabled) return; go.disabled = true; said.textContent = "Saving"; const r = await send("/ok", { entry: entry.entry.value }).catch(() => ({ status: 0 })); setTimeout(() => { go.disabled = false; }, 600);
@@ -311,8 +327,8 @@ export const pages = {
     </script>`,
   "careful-desk": `
     <h1>Desk</h1>
-    <form id="add"><label>Task <input name="task" pattern=".*\\S.*" required></label><button>Add task</button> <span id="full"></span></form><ul id="tasks" style="overflow-wrap:anywhere"></ul>
-    <form id="card"><label>Full name <input name="full" value="Mia Stone"></label><label>City <input name="town" value="Lima"></label><button>Save card</button> <span id="kept"></span></form>
+    <form id="add"><label>Task <input name="task" maxlength="200" pattern=".*\\S.*" required></label><button>Add task</button> <span id="full"></span></form><ul id="tasks" style="overflow-wrap:anywhere"></ul>
+    <form id="card"><label>Full name <input name="full" maxlength="200" value="Mia Stone"></label><label>City <input name="town" maxlength="200" value="Lima"></label><button>Save card</button> <span id="kept"></span></form>
     <script>
       const read = () => JSON.parse(localStorage.tasks ?? "[]"), draw = () => { tasks.replaceChildren(...read().map((t) => Object.assign(document.createElement("li"), { textContent: t }))); };
       add.onsubmit = (e) => { e.preventDefault(); try { localStorage.setItem("tasks", JSON.stringify([...read(), add.task.value])); full.textContent = ""; add.reset(); } catch { full.textContent = "There is no room left to save"; } draw(); };
@@ -357,15 +373,15 @@ export const pages = {
     </script>`,
   "careful-contract": `
     <h1>Agreements</h1>
-    <form id="deal"><label>Tenant <input name="tenant" required></label><label>Start date <input type="date" name="start_date" required></label><label>End date <input type="date" name="end_date" required></label><button>Create contract</button> <span id="made"></span></form>
-    <form id="trip"><label>Desde <input name="desde" placeholder="dd/mm/aaaa"></label><label>Hasta <input name="hasta" placeholder="dd/mm/aaaa"></label><button>Reservar</button> <span id="booked"></span></form>
+    <form id="deal"><label>Tenant <input name="tenant" maxlength="200" required></label><label>Start date <input type="date" name="start_date" required></label><label>End date <input type="date" name="end_date" required></label><button>Create contract</button> <span id="made"></span></form>
+    <form id="trip"><label>Desde <input name="desde" maxlength="200" placeholder="dd/mm/aaaa"></label><label>Hasta <input name="hasta" maxlength="200" placeholder="dd/mm/aaaa"></label><button>Reservar</button> <span id="booked"></span></form>
     <div id="range"><input id="minPrice" type="number" placeholder="Min price"><input id="maxPrice" type="number" placeholder="Max price"><button id="keep">Save</button> <span id="kept"></span></div>
     <form id="join" method="post" action="/careful-contract-joined"><input type="email" name="email" placeholder="Email"><input type="email" name="email2" placeholder="Repeat email"><button>Join</button></form>
     <form id="hours"><label>Opens <input type="time" name="opens"></label><label>Closes <input type="time" name="closes"></label><button>Save hours</button> <span id="set"></span></form>
     <form id="find"><label>From <input type="date" name="from"></label><label>To <input type="date" name="to"></label><button>Search</button> <span id="hits"></span></form>
     <script>${send}
       const once = (form, out, act) => { form.onsubmit = async (e) => { e.preventDefault(); if (form.busy) return; form.busy = true; out.textContent = ""; try { out.textContent = await act(); } catch { out.textContent = "Could not reach the server"; } setTimeout(() => { form.busy = false; }, 600); }; };
-      const day = (text) => { const [d, m, y] = text.split("/").map(Number); return new Date(y, m - 1, d); };
+      const day = (text) => { const [d, m, y] = text.split("/").map(Number); const t = new Date(y, m - 1, d); return t.getDate() === d ? t : NaN; };
       once(deal, made, async () => { if (!deal.tenant.value.trim()) return "Who is the tenant?"; if (deal.end_date.value <= deal.start_date.value) return "The contract has to end after it starts"; made.textContent = "Creating"; const r = await send("/ok?deal", Object.fromEntries(new FormData(deal))); return r.ok ? "Contract created" : "Could not create it, try again"; });
       once(trip, booked, async () => { const a = day(trip.desde.value), b = day(trip.hasta.value); return !(a < b) ? "La salida debe ser posterior a la entrada" : "Reserva guardada"; });
       keep.onclick = () => { const a = minPrice.value, b = maxPrice.value; kept.textContent = a === "" || b === "" || +a < 0 || +b < 0 ? "Both prices are needed, from 0 up" : +a > +b ? "The highest price is below the lowest" : "Saved"; };
@@ -388,11 +404,11 @@ export const pages = {
     </script>`,
   "careful-notes": `
     <h1>Mia's notes</h1><p>Everything in one place</p><p>Write it down</p>
-    <form id="add"><label>Note <input name="note"></label><button>Add note</button> <span id="added"></span></form><ul id="all"><li>Buy milk</li></ul>
-    <form id="me"><label>Nickname <input name="nick" value="Mia"></label><button>Save profile</button> <span id="ok"></span></form>
-    <form id="when"><label>Event <input name="event"></label><label>Day <input type="date" name="day"></label><button>Add event</button> <span id="set"></span></form><ul id="events"></ul>
-    <form method="post" action="/kept"><label>Guest <input name="guest" required></label><button>Invite</button></form>
-    <form id="hi"><label>Who are you? <input name="who"></label><button>Say hi</button></form><p id="hello"></p>
+    <form id="add"><label>Note <input name="note" maxlength="200"></label><button>Add note</button> <span id="added"></span></form><ul id="all"><li>Buy milk</li></ul>
+    <form id="me"><label>Nickname <input name="nick" maxlength="200" value="Mia"></label><button>Save profile</button> <span id="ok"></span></form>
+    <form id="when"><label>Event <input name="event" maxlength="200"></label><label>Day <input type="date" name="day"></label><button>Add event</button> <span id="set"></span></form><ul id="events"></ul>
+    <form method="post" action="/kept"><label>Guest <input name="guest" maxlength="200" required></label><button>Invite</button></form>
+    <form id="hi"><label>Who are you? <input name="who" maxlength="200"></label><button>Say hi</button></form><p id="hello"></p>
     <script>${send}
       const row = (list, text) => list.append(Object.assign(document.createElement("li"), { textContent: text, style: "overflow-wrap:anywhere" }));
       const kept = (key) => JSON.parse(localStorage.getItem(key) ?? "[]");
@@ -423,7 +439,7 @@ export const pages = {
     <h1>Book a room</h1>
     <form id="who"><fieldset><legend>Date of birth</legend>${lists("birth", 1950, 2010)}</fieldset><button>Save guest</button> <span id="guest"></span></form>
     <form id="lease"><fieldset><legend>Lease start</legend>${lists("start", 2025, 2035)}</fieldset><fieldset><legend>Lease end</legend>${lists("end", 2025, 2035)}</fieldset><button>Create lease</button> <span id="leased"></span></form>
-    <form id="stay"><label>Check in <input name="checkin" readonly></label><label>Check out <input name="checkout" readonly></label><button>Reserve</button> <span id="booked"></span></form><div id="cal" hidden></div>
+    <form id="stay"><label>Check in <input name="checkin" maxlength="200" readonly></label><label>Check out <input name="checkout" maxlength="200" readonly></label><button>Reserve</button> <span id="booked"></span></form><div id="cal" hidden></div>
     <form id="join"><input name="pass" type="password" placeholder="Password"><input name="pass2" type="password" placeholder="Repeat password"><button disabled>Register</button> <span id="joined"></span></form>
     <script>${send}${month}
       const real = (y, m, d) => { const t = new Date(y, m - 1, d); return t.getDate() === Number(d) ? t : null; };
@@ -435,6 +451,31 @@ export const pages = {
       open(stay.checkin); open(stay.checkout);
       join.oninput = () => { join.querySelector("button").disabled = !join.pass.value.trim() || join.pass.value !== join.pass2.value; };
       join.onsubmit = (e) => { e.preventDefault(); if (join.busy) return; join.busy = true; joined.textContent = ""; send("/ok?join", { password: join.pass.value }).then((r) => { joined.textContent = r.ok ? "Welcome" : "Try again"; }, () => { joined.textContent = "Try again"; }).finally(() => setTimeout(() => { join.busy = false; }, 600)); };
+    </script>`,
+
+  // names that are only next to their field, stars drawn by the stylesheet, a table, plain text and another language
+  hiring: `${hiring}
+    <script>${send}
+      // only reads the date once he leaves the field, and only takes days gone by
+      let day = ""; const when = document.querySelector("#g-date input"), check = () => note("date", !/^\\d{4}-(0\\d|1[0-2])-([0-2]\\d|30)$/.test(day) || day.slice(5, 7) === "02" ? "Should be a valid date in yyyy-mm-dd format" : day > new Date().toISOString().slice(0, 10) ? "Should be the current date or a previous date" : "");
+      when.onblur = () => { day = when.value; check(); };
+      hire.onsubmit = (e) => { e.preventDefault(); check(); if (!hire.querySelector(".bad:not(:empty)")) saved.textContent = "Successfully saved " + ++n; };
+      guardar.onclick = async () => { const r = await send("/ok?cliente", { nombre: nombre.value, correo: correo.value, telefono: tel.value }); hecho.textContent = r.ok ? "Listo " + ++n : "Error"; };
+      review.onsubmit = async (e) => { e.preventDefault(); const r = await send("/ok?review", { title: review.elements.title.value, opinion: review.elements.opinion.value }); posted.textContent = r.ok ? "Review posted " + ++n : "Try again"; };
+    </script>`,
+  "careful-hiring": `${hiring.replace(/<(input|textarea) (id|name)=/g, '<$1 title="Required" $2=')}
+    <script>${send}
+      const mail = /^[^\\s@<>"]+@[^\\s@<>"]+$/, phone = /^[\\d+() -]{6,20}$/;
+      const once = (f) => { if (f.busy) return true; f.busy = true; }, free = (f) => setTimeout(() => { f.busy = false; }, 600);
+      hire.onsubmit = (e) => { e.preventDefault(); saved.textContent = "";
+        note("first", !val("first").trim() ? "Required" : val("first").length > 60 ? "Should not exceed 60 characters" : "");
+        note("email", !val("email").trim() ? "Required" : !mail.test(val("email")) || val("email").length > 90 ? "Expected format: admin@example.com" : "");
+        note("phone", val("phone") && !phone.test(val("phone")) ? "Allows numbers and only + - / ( )" : "");
+        const [y, m, d] = val("date").split("-").map(Number); note("date", val("date") && !(/^\\d{4}-\\d\\d-\\d\\d$/.test(val("date")) && new Date(y, m - 1, d).getDate() === d) ? "Should be a valid date in yyyy-mm-dd format" : "");
+        note("notes", val("notes").length > 250 ? "Should not exceed 250 characters" : "");
+        if (!hire.querySelector(".bad:not(:empty)")) saved.textContent = "Successfully saved " + ++n; };
+      guardar.onclick = async () => { if (once(guardar)) return; if (!nombre.value.trim() || nombre.value.length > 60 || !mail.test(correo.value) || correo.value.length > 90 || !phone.test(tel.value)) { hecho.textContent = "Hay datos invalidos, intento " + ++n; free(guardar); return; } hecho.textContent = "Guardando"; const r = await send("/ok?cliente", { nombre: nombre.value, correo: correo.value }).catch(() => ({})); hecho.textContent = r.ok ? "Listo " + ++n : "Error, no se pudo guardar"; free(guardar); };
+      review.onsubmit = async (e) => { e.preventDefault(); if (once(review)) return; if (review.elements.title.value.length > 80 || review.elements.opinion.value.length > 250) { posted.textContent = "That is too long, attempt " + ++n; free(review); return; } posted.textContent = "Posting"; const r = await send("/ok?review", { title: review.elements.title.value, opinion: review.elements.opinion.value }).catch(() => ({})); posted.textContent = r.ok ? "Review posted " + ++n : "We could not post it, try again"; free(review); };
     </script>`,
 
   catalog: `
@@ -478,7 +519,7 @@ export const deeper = {
   "careful-contract-joined": '<h1>Join</h1><p role="alert">The two emails do not match</p><a href="/careful-contract">Back to the agreements</a>',
   "frame-inside": `<h2>Chat</h2><button id="call">Call me</button><form id="ask"><input name="question" placeholder="Question"><button>Ask</button></form><a href="/no-help">Old help</a>
     <script>${send} call.onclick = () => { throw new Error("the chat is broken"); }; ask.onsubmit = (e) => { e.preventDefault(); send("/refuse", { q: ask.question.value }); };</script>`,
-  "careful-frame-inside": `<h2>Chat</h2><button id="call">Call me</button> <span id="said"></span><form id="ask"><input name="question" placeholder="Question"><button id="go">Ask</button> <span id="told"></span></form>
+  "careful-frame-inside": `<h2>Chat</h2><button id="call">Call me</button> <span id="said"></span><form id="ask"><input name="question" maxlength="200" placeholder="Question"><button id="go">Ask</button> <span id="told"></span></form>
     <script>${send} let n = 0; call.onclick = () => { said.textContent = "We will call you, you are number " + ++n; }; ask.onsubmit = async (e) => { e.preventDefault(); if (go.disabled) return; go.disabled = true; told.textContent = "Sending"; const r = await send("/refuse", { q: ask.question.value }).catch(() => ({})); setTimeout(() => { go.disabled = false; }, 600); told.textContent = "We could not take that question, try again"; };</script>`,
   "store-item": `<main id="mug"></main><a href="/store">Back to the store</a><script>${mugs} const [name, price] = mugs[new URLSearchParams(location.search).get("id")]; mug.innerHTML = "<h1>" + name + "</h1><p>$" + price + "</p>";</script>`,
   "careful-store-item": `<main id="mug"></main><a href="/careful-store">Back to the store</a><script>${mugs} const found = mugs[new URLSearchParams(location.search).get("id")]; mug.innerHTML = found ? "<h1>" + found[0] + "</h1><p>$" + found[1] + "</p>" : "<h1>We don't have that mug</h1>";</script>`,
@@ -494,6 +535,7 @@ export const expected = {
   night: [["access", "In dark mode"], ["fit", "At 200% zoom"], ["fit", "letters twice as big"], ["fit", "A long name"]],
   frame: [["exception", "the chat is broken"], ["silent", "/refuse returned 422"], ["link", "/no-help"]],
   person: [["limit", '"Age" is an age'], ["limit", '"Date of birth" can\'t be in the future']],
+  hiring: [["limit", '"Email" asks for an email'], ["limit", '"Contact Number" asks for a phone'], ["limit", '"Full name" is required'], ["limit", '"Correo" asks for an email'], ["limit", '"Nombre" is required'], ["limit", "stops at 250 characters"], ["endless", 'has no length limit']],
   catalog: [["wrong", "not when it is written in capitals"], ["wrong", 'Filtering by "Red" still shows'], ["wrong", "the same things as the page before"], ["open", "/api/customers"], ["secret", "sends passwords"]],
   notes: [["unsaved", '"Add note" is gone'], ["unsaved", '"Nickname" goes back to "Mia"'], ["wrong", '"Day" shows another day'], ["unsaved", '"Invite" is gone']],
   agenda: [["clash", '"Date of birth" can be 31 February'], ["clash", '"Lease end" can be earlier than "Lease start"'], ["clash", '"Check out" can be earlier than "Check in"'], ["clash", 'if "Password" is the last one to change']],

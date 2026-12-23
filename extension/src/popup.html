@@ -9,6 +9,9 @@ body { width: 340px; }
 #note { position: absolute; left: 150px; right: 14px; top: 16px; background: #fff; padding: 10px 14px 12px; font: 24px/.95 Jersey, sans-serif; }
 #note::first-line { letter-spacing: 0; }
 .tail { position: absolute; left: 142px; top: 40px; width: 12px; height: 8px; background: #fff; }
+#update { display: flex; justify-content: space-between; gap: 12px; padding: 11px 18px 12px; background: var(--blue); color: #fff; font-weight: 700; text-decoration: none; }
+#update > :last-child { text-decoration: underline; text-underline-offset: 3px; }
+#update:hover, #update:focus-visible { background: var(--plum); outline: 0; }
 form { padding: 18px 18px 20px; display: grid; gap: 14px; }
 fieldset { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
@@ -33,6 +36,7 @@ fieldset:disabled { opacity: .45; }
 [hidden] { display: none !important; }
 </style></head><body>
 <div class="scene"><div id="art" class="goblin"></div><i class="tail"></i><p id="note" class="cut" role="status"></p></div>
+<a id="update" href="https://github.com/notsagxyz/bugoblin/releases/latest" target="_blank" rel="noopener" hidden><span>Version <span id="version"></span> is out</span> <span>Get it</span></a>
 <form>
   <label id="let" hidden><span>Let him loose on <b id="host"></b></span><input id="ok" type="checkbox" role="switch"></label>
   <fieldset id="time"><legend>How long?</legend>

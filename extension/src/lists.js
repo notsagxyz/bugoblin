@@ -123,15 +123,20 @@ globalThis.BugoblinLists ??= (() => {
         run.sought = null;
         return has();
       };
-      const report = (message) => run.notice({ kind: "wrong", message, detail: `"${item}" was in the list before he searched.`, key: `search ${name}` });
+      // a list that changes by itself may have lost it without any search
+      const report = async (message) => {
+        run.write(el, "");
+        for (let i = 0; i < 15 && !run.stopped && titles() !== before; i++) await sleep(100);
+        if (!run.stopped && titles() === before) run.notice({ kind: "wrong", message, detail: `"${item}" was in the list before he searched.`, key: `search ${name}` });
+      };
       await run.walk(el);
       await run.step(`Type "${item}" into "${name}"`);
-      if (!await look(item)) { if (!run.stopped && (empty() || titles() !== before)) report(`Searching for "${item}" does not find it`); }
+      if (!await look(item)) { if (!run.stopped && (empty() || titles() !== before)) await report(`Searching for "${item}" does not find it`); }
       else if (titles() !== before) {
         for (const [text, how] of [[item.toUpperCase(), "in capitals"], [`${item} `, "with a space at the end"]]) {
           await run.step(`Type "${text}" into "${name}"`);
           if (await look(text) || run.stopped) continue;
-          report(`"${name}" finds "${item}", but not when it is written ${how}`);
+          await report(`"${name}" finds "${item}", but not when it is written ${how}`);
           break;
         }
       }

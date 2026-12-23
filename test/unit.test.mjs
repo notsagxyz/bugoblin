@@ -2,9 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { isLocalUrl, isWebUrl, pattern, stays } from "../extension/src/guard.js";
 import { fingerprint, plan, compare, bugToMarkdown } from "../extension/src/bugs.js";
+import { newer } from "../extension/src/update.js";
 import "../extension/src/probes.js";
 
 const probes = globalThis.BugoblinProbes;
+
+test("only a higher version counts as new", () => {
+  for (const [a, b] of [["0.6.1", "0.6.0"], ["0.10.0", "0.9.9"], ["v1.0.0", "0.99.99"]]) assert.equal(newer(a, b), true, a);
+  for (const [a, b] of [["0.6.0", "0.6.0"], ["0.5.9", "0.6.0"], ["0.9.0", "0.10.0"], ["1.0.0-beta", "0.6.0"], ["<b>9.9.9</b>", "0.6.0"], [undefined, "0.6.0"]]) assert.equal(newer(a, b), false, String(a));
+});
 
 test("only local sites are allowed", () => {
   for (const url of ["http://localhost:3000/a", "https://localhost", "http://shop.localhost:8080", "http://127.0.0.1:5173"]) assert.equal(isLocalUrl(url), true, url);
@@ -137,4 +143,22 @@ test("he stays where he was let in", () => {
   assert.ok(!stays("http://localhost:3000/", "https://shop.example/"));
   assert.equal(pattern("http://shop.example:8080/a?b=1"), "http://shop.example:8080/*");
   for (const url of ["chrome://settings", "file:///C:/a.html", "about:blank", "", undefined]) assert.equal(isWebUrl(url), false, String(url));
+});
+test("he knows what goes in a field and what does not", () => {
+  const field = (name, more = {}) => ({ type: "text", name: "", placeholder: "Type here", labels: [{ textContent: name }], ...more });
+  for (const [name, kind] of [["Email", "email"], ["E-mail address *", "email"], ["Correo electrónico", "email"], ["Contact Number", "tel"], ["Teléfono", "tel"], ["Mobile phone", "tel"]]) assert.equal(probes.meaning(field(name)), kind, name);
+  for (const name of ["Email or username", "Email subject", "Phone model", "Full name", "Notes", "Hotel"]) assert.equal(probes.meaning(field(name)), null, name);
+  for (const format of ["yyyy-dd-mm", "yyyy-mm-dd", "dd/mm/aaaa"]) assert.equal(probes.meaning(field("Day", { placeholder: format })), "date", format);
+  assert.equal(probes.misfit(field("Day", { placeholder: "dd/mm/yyyy" }), "wrong").value, "31/02/2030");
+  assert.equal(probes.misfit(field("Full name"), "wrong"), null);
+  assert.equal(probes.misfit({ type: "number", min: "0", max: "100", step: "" }, "wrong").value, "101");
+  assert.equal(probes.misfit({ type: "number", min: "1", max: "", step: "" }, "wrong").value, "0");
+  assert.equal(probes.misfit(field("Full name"), "missing"), null);
+  assert.equal(probes.misfit(field("Full name"), "missing", { must: true }).value, "");
+  assert.equal(probes.misfit(field("Notes", { type: "textarea" }), "long", { note: "Up to 250 characters" }).value.length, 251);
+  assert.equal(probes.misfit(field("Full name", { maxLength: 40 }), "long"), null);
+});
+test("a limit written next to the field is read", () => {
+  for (const [text, n] of [["Max 250 characters", 250], ["Up to 1000 characters", 1000], ["0/250", 250], ["Máximo 80 caracteres", 80], ["100 characters left", 100]]) assert.equal(probes.stated(text), n, text);
+  for (const text of ["Page 1 of 20", "At least 8 characters", "Up to 1MB", "Notes", "12/05/2030"]) assert.equal(probes.stated(text), null, text);
 });

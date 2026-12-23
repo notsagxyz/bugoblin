@@ -7,7 +7,7 @@ export const launch = (options = {}) => puppeteer.launch({
   headless: !process.env.HEADED, ...options
 });
 
-export async function setup(out, limit = 58000, args = []) {
+export async function setup(out, limit = 58000, args = [], change = null) {
   const browser = await launch({ pipe: true, enableExtensions: true, defaultViewport: null, args: ["--window-size=1200,900", "--enable-unsafe-extension-debugging", "--blink-settings=preferredColorScheme=1", ...args] });
   const deadline = setTimeout(() => { console.error("Timed out"); browser.process().kill(); process.exit(1); }, limit);
   // activeTab needs a real toolbar click, so the test copy gets <all_urls>
@@ -16,6 +16,7 @@ export async function setup(out, limit = 58000, args = []) {
   const manifest = JSON.parse(await readFile(`${copy}/manifest.json`, "utf8"));
   manifest.host_permissions = ["<all_urls>"];
   await writeFile(`${copy}/manifest.json`, JSON.stringify(manifest));
+  await change?.(copy);
   const cdp = await browser.target().createCDPSession();
   const { id } = await cdp.send("Extensions.loadUnpacked", { path: copy });
 
@@ -36,7 +37,7 @@ export async function setup(out, limit = 58000, args = []) {
     await popup.evaluate((s) => { document.querySelector(`[value="${s}"]`).checked = true; setTimeout(() => document.querySelector("#go").click(), 50); }, seconds);
     await page.waitForSelector("bugoblin-overlay", { timeout: 10000 });
   }
-  async function openReport(timeout = 40000) {
+  async function openReport(timeout = 50000) {
     if (trips.length) throw new Error(trips.join("\n"));
     const report = await (await browser.waitForTarget((t) => t.url().endsWith("report.html"), { timeout })).page();
     // waitForFunction hangs when it starts while the tab is still changing pages

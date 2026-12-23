@@ -1,4 +1,5 @@
 import { isLocalUrl, isWebUrl, isAllowed, allow, pattern } from "./guard.js";
+import { waiting } from "./update.js";
 
 const $ = (id) => document.getElementById(id);
 const say = (text) => { $("note").textContent = text; };
@@ -7,6 +8,13 @@ $("art").innerHTML = BUGOBLIN_SVG;
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 const { running } = await chrome.runtime.sendMessage({ type: "status" });
 const { lastRun } = await chrome.storage.local.get("lastRun");
+
+const version = await waiting();
+if (version) {
+  $("update").hidden = false;
+  $("version").textContent = version;
+}
+chrome.runtime.sendMessage({ type: "update", seen: version });
 
 if (lastRun) {
   const n = lastRun.bugs.length;
