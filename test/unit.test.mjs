@@ -160,5 +160,9 @@ test("he knows what goes in a field and what does not", () => {
 });
 test("a limit written next to the field is read", () => {
   for (const [text, n] of [["Max 250 characters", 250], ["Up to 1000 characters", 1000], ["0/250", 250], ["Máximo 80 caracteres", 80], ["100 characters left", 100]]) assert.equal(probes.stated(text), n, text);
+  assert.equal(probes.misfit({ type: "password", labels: [{ textContent: "Password" }] }, "wrong", { note: "At least 8 characters" }).value.length, 7);
+  assert.equal(probes.misfit({ type: "password", labels: [{ textContent: "Password" }], minLength: 8 }, "wrong", { note: "At least 8 characters" }), null);
+  for (const [text, n] of [["At least 8 characters", 8], ["8+ characters", 8], ["Minimum 10 characters", 10], ["Mínimo 6 caracteres", 6]]) assert.equal(probes.shortest(text), n, text);
+  for (const text of ["Up to 80 characters", "At least one number", "Password"]) assert.equal(probes.shortest(text), null, text);
   for (const text of ["Page 1 of 20", "At least 8 characters", "Up to 1MB", "Notes", "12/05/2030"]) assert.equal(probes.stated(text), null, text);
 });

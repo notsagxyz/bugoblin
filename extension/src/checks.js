@@ -289,5 +289,17 @@ globalThis.BugoblinChecks ??= (() => {
     return [];
   }
 
-  return { ratio, isDark, views, bill, sums, scan, heavy, phone, order, total, samePicture };
+  const AMOUNT = /[$€£¥]\s?\d[\d.,]*|\d[\d.,]*\s?[$€£¥]/g;
+  const prices = (text) => (/\b(from|desde|excl|net|before tax|per|sin iva|save|off|over|up to)\b|\//i.test(text) ? [] : text.match(AMOUNT) ?? []);
+  // what the page of one thing says it costs, next to its name
+  function priced(name) {
+    const all = lines().filter((l) => visible(l.owner)), title = all.find((l) => l.line.toLowerCase() === name.toLowerCase() && l.owner.closest("h1,h2,[itemprop=name]") && !card(l.owner))?.owner;
+    for (let node = title?.parentElement, i = 0; node && node !== document.body && i < 4; node = node.parentElement, i++) {
+      const found = all.filter((l) => node.contains(l.owner) && MONEY.test(l.line)).map((l) => l.line);
+      if (found.length) return found;
+    }
+    return [];
+  }
+
+  return { MONEY, worth, prices, priced, ratio, isDark, views, bill, sums, scan, heavy, phone, order, total, samePicture };
 })();

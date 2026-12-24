@@ -481,5 +481,5 @@ globalThis.BugoblinForms ??= (() => {
     }
   };
 
-  return { clash, saved, odd, single, tabs, forms, prepare, put, submit };
+  return { clash, saved, odd, single, tabs, forms, prepare, put, submit, word, ENTRY };
 })();

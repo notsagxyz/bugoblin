@@ -22,8 +22,11 @@
 - **Changes the address**: `?id=5` becomes `?id=999999999`, and then `?id=goblin`.
 - **Fills in things that contradict each other**: a contract that ends before it starts, a lowest price above the highest, two passwords that are not the same, a 31 February. Click-only calendars and day, month and year lists included.
 - **Checks that it was saved.** He fills in a form, reloads the page and looks for what he typed, with the same date.
+- **Changes every setting at once**: names with an apostrophe, decimals, codes that start with zero, lists and checkboxes. Then he opens the page again and compares them one by one.
+- **Edits and deletes after searching or sorting**, to see whether the button still belongs to that row. He also presses Cancel halfway through.
+- **Tries to log in** with an account that does not exist, and with `' OR 1=1`. Only on your own machine, never on other sites.
 - **Searches, filters and turns pages**, and compares the list with what it should show.
-- **Goes shopping.** He changes quantities, does the sums, uses the same coupon twice and tries one that does not exist.
+- **Goes shopping.** He changes quantities, takes away more than there is, compares the price in the list with the one on the product page, does the sums, uses the same coupon twice and tries one that does not exist.
 - **Writes decimals with a comma**, `37,25`, like half of the world does.
 - **Works in two tabs at once**, and checks that one does not undo what the other saved.
 - **Asks again without your login**, to see whether the server hands out private data to anybody.
@@ -54,15 +57,20 @@
 |---|---|
 | **Does nothing** | A button that nobody answers, compared with the same button on the other products |
 | **Wrong result** | "Blue mug" opens the red one, "Price: low to high" is not in order, the total does not add up or a coupon works twice, `37,25` turns into 3725, a filter lets other things through, page 2 repeats page 1, or a date moves to the day before |
+| **Wrong item** | You search, press "Edit" on Olivia and Bruno opens, or "Delete" removes the one next to it |
+| **Cancel doesn't cancel** | You close the form without saving and the change stays |
+| **Old data left behind** | "New customer" opens with the last customer still in it |
 | **Field doesn't work** | What you type ends up in another field or disappears, or a choice jumps back |
 
 | Data and security | |
 |---|---|
-| **Not really saved** | The page says "Saved", and after a reload it is gone |
+| **Not really saved** | The page says "Saved", and after a reload all of it is gone, or just the language and one checkbox |
+| **Changes what you save** | 4.75 comes back as 4, 02139 as 2139, or O'Brien as `O&#39;Brien` |
+| **Anyone can log in** | A made-up email and password open the door |
 | **Tabs overwrite each other** | What you save in one tab wipes out what you saved in another |
 | **Open to anyone** | Names, emails or orders that the server also gives without logging in |
 | **Impossible combination** | The end date can be earlier than the start, or "Repeat password" can be different |
-| **Ignored limits** | The page or the server takes a value the field does not allow, an age of -1, "call me" as a phone number, 31 February, nothing at all in a required field, or a total turns negative |
+| **Ignored limits** | The page or the server takes a value the field does not allow, an age of -1, "call me" as a phone number, 31 February, nothing at all in a required field, a password shorter than you ask for, or a quantity or total below zero |
 | **No length limit** | A name that can have 5000 letters |
 | **Wrong file accepted** | The server takes an `.exe` as a photo |
 | **Database error** | A quote in a field breaks the SQL |

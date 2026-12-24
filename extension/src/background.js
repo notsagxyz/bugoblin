@@ -24,7 +24,7 @@ const hush = () => chrome.scripting.unregisterContentScripts({ ids: [EARLY] }).c
 async function release(tabId) {
   await chrome.scripting.executeScript({ target: { tabId }, world: "MAIN", files: ["src/page-hook.js"] });
   await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, world: "MAIN", files: ["src/page-hook.js"] }).catch(() => {});
-  await chrome.scripting.executeScript({ target: { tabId }, files: ["src/goblin-art.js", "src/goblin.js", "src/dom.js", "src/probes.js", "src/checks.js", "src/forms.js", "src/lists.js", "src/shop.js", "src/tricks.js", "src/chaos.js"] });
+  await chrome.scripting.executeScript({ target: { tabId }, files: ["src/goblin-art.js", "src/goblin.js", "src/dom.js", "src/probes.js", "src/checks.js", "src/forms.js", "src/lists.js", "src/shop.js", "src/jobs.js", "src/tricks.js", "src/chaos.js"] });
   if (!run) return;
   const remaining = Math.max(0, run.duration - (Date.now() - run.startedAt));
   await chrome.tabs.sendMessage(tabId, { type: "go", remaining, total: run.duration, seed: run.seed + run.pages, bugs: run.bugs.length, memory: run.memory, repeat: run.repeat, guest: !isLocalUrl(run.url) });

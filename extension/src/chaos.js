@@ -4,7 +4,7 @@
 
   const { SKIP, LEAVE, visit, risky, sleep, short, label, isTypable, visible, all: every, roots, box, within, at, candidates, mouseOnly, lines, shown, still, snapshot, card, texts, context, kin, route, overflowing } = globalThis.BugoblinDom;
   const { XSS, PASSWORD, SQL, regrets, objects, praises, waits, isNumeric, dated, strange, sane, goodFile, brokenRule, limitKey, garbage, negativeMoney, complains, mentions, addsUp } = globalThis.BugoblinProbes;
-  const { scan, heavy, phone, views, isDark, sums, order, total, samePicture } = globalThis.BugoblinChecks;
+  const { scan, heavy, phone, views, isDark, sums, order, total, samePicture, worth, prices, priced } = globalThis.BugoblinChecks;
   const { rows, filterOf, filtered, turner, turned, counted, search } = globalThis.BugoblinLists;
   const CHEERS = ["Broke it!", "Hehehe!", "Crunch!", "Mine now!", "Oops!", "Snack time!"];
   const MODAL = "[aria-modal=true]:not(dialog,[role=alertdialog])";
@@ -45,6 +45,9 @@
       this.member = memory?.member ?? false;
       this.safe = memory?.safe ?? null;
       this.coupon = memory?.coupon ?? null;
+      this.editing = memory?.editing ?? null;
+      this.checking = memory?.checking ?? null;
+      this.knocking = memory?.knocking ?? null;
       this.repeat = repeat ?? null;
       this.cursor = memory?.cursor ?? 0;
       this.missing = memory?.missing ?? null;
@@ -61,7 +64,7 @@
       this.flying = 0;
       this.idle = 0;
       this.spoken = 0;
-      this.calm = 0;
+      this.calm = memory?.calm ?? 0;
       this.denied = 0;
       this.took = null;
       this.clash = null;
@@ -131,7 +134,7 @@
       if (every("a,button,[role=button]").some((e) => /log ?out|sign ?out|log ?off|cerrar sesi/i.test(label(e)))) { this.member = true; document.dispatchEvent(new CustomEvent("bugoblin:member")); }
     }
     pack() {
-      const memory = { home: this.home, detour: this.detour, expected: this.expected, claim: this.claim, kept: this.kept, sought: this.sought, turning: this.turning, member: this.member, safe: this.safe, coupon: this.coupon, cursor: this.cursor, missing: this.missing, loads: this.loads };
+      const memory = { home: this.home, detour: this.detour, expected: this.expected, claim: this.claim, kept: this.kept, sought: this.sought, turning: this.turning, member: this.member, safe: this.safe, coupon: this.coupon, editing: this.editing, checking: this.checking, knocking: this.knocking, calm: this.calm, cursor: this.cursor, missing: this.missing, loads: this.loads };
       for (const name of [...MAPS, ...SETS]) memory[name] = [...this[name]].slice(-600);
       return memory;
     }
@@ -181,7 +184,7 @@
       this.effects++;
       const action = new URL(e.submitter?.getAttribute("formaction") || e.target.getAttribute("action") || e.target.baseURI, e.target.baseURI);
       if (action.origin !== location.origin) e.preventDefault();
-      const broken = this.clash ?? (!this.keeping && this.probe?.rule && { kind: "limit", message: `"${this.probe.name}" ${this.probe.rule}, but the page took ${this.probe.value.trim() || (this.probe.value ? "only spaces" : "nothing")}`, key: this.probe.key, values: [this.probe.value] });
+      const broken = this.clash ?? (!this.keeping && !this.checking && this.probe?.rule && { kind: "limit", message: `"${this.probe.name}" ${this.probe.rule}, but the page took ${this.probe.value.trim() || (this.probe.value ? "only spaces" : "nothing")}`, key: this.probe.key, values: [this.probe.value] });
       if (!e.defaultPrevented && e.target.method === "post" && action.origin === location.origin) this.claim = broken && { ...broken, form: this.shape(e.target), where: `POST ${action.pathname}` };
       const { claim } = this;
       setTimeout(() => { if (this.claim === claim) this.claim = null; }, 4000);
@@ -413,15 +416,26 @@
       const all = home.alike.map((n) => new Set(texts(n).filter((t) => t.length > 4 && /\p{L}{3}/u.test(t))));
       const own = [...all[home.alike.indexOf(home.node)]].filter((t) => all.filter((s) => s.has(t)).length === 1);
       const others = home.alike.map((n, i) => n === home.node ? [] : [...all[i]].filter((t) => all.filter((s) => s.has(t)).length === 1)).filter((o) => o.length);
-      return own.length && others.length ? { own, others } : null;
+      // in a cart it is the price of all of them together
+      const cost = home.node.querySelector("input,select") || /[×x]\s?\d|\d\s?[×x]|\bqty\b|quantity|cantidad|^\W*[-−+]\W*$/im.test(home.node.innerText) ? [] : prices(home.node.innerText);
+      return own.length && others.length ? { own, others, cost: cost.length === 1 ? cost[0] : null } : null;
     }
-    async compare({ own, others }, name) {
+    async compare({ own, others, cost }, name) {
       const wrong = () => {
         const page = new Set(shown()), text = `${document.title}\n${said()}`.toLowerCase();
         if (own.some((t) => text.includes(t.toLowerCase()))) return null;
         const hits = others.filter((o) => o.some((t) => page.has(t)));
         return hits.length === 1 ? hits[0].find((t) => page.has(t)) : null;
       };
+      const dearer = () => {
+        const now = cost ? priced(own[0]) : [];
+        return now.length && now.length < 4 && !now.some((p) => Math.abs(worth(p) - worth(cost)) < 0.005) ? now[0] : null;
+      };
+      if (dearer()) {
+        await sleep(900);
+        const now = !this.stopped && dearer();
+        if (now) return this.notice({ kind: "wrong", message: `"${short(own[0], 50)}" costs ${cost} in the list and ${now} on its own page`, key: `price ${route()}` });
+      }
       if (!wrong()) return;
       await sleep(400);
       const other = !this.stopped && wrong();
@@ -659,7 +673,7 @@
       };
       fire("pointerover", "pointerenter", "mouseover", "mouseenter", "mousemove");
       for (let i = 0; i < (twice ? 2 : 1); i++) {
-        if (!el.isConnected || el.disabled) break;
+        if (!el.isConnected || el.disabled || (i && !visible(el))) break;
         fire("pointerdown", "mousedown", "pointerup", "mouseup");
         el.click();
         if (twice && !i) await sleep(60);
@@ -892,7 +906,7 @@
     }
     async nextTrick() {
       // forms in a dialog are gone once he sends them, so these can't wait
-      for (const trick of globalThis.BugoblinTricks.slice(0, 3)) {
+      for (const trick of globalThis.BugoblinTricks.slice(0, 4)) {
         const target = trick.pick(this);
         if (!target) continue;
         this.typed(null);
@@ -906,7 +920,7 @@
       const count = (trick) => this.plays.get(trick.name) ?? 0;
       // a server that fails breaks most pages and bad values come right after, so those two come up twice as often
       const turn = (trick) => count(trick) * (/^(error|single)$/.test(trick.name) ? 0.5 : 1);
-      for (const trick of globalThis.BugoblinTricks.slice(3).sort((a, b) => turn(a) - turn(b))) {
+      for (const trick of globalThis.BugoblinTricks.slice(4).sort((a, b) => turn(a) - turn(b))) {
         const target = trick.pick(this);
         if (!target || (this.calm < 2 && target !== this.route && !/^(address|coupon)$/.test(trick.name))) continue;
         this.calm = 0;
@@ -1017,6 +1031,7 @@
       if (this.safe) await this.giveBack();
       this.arrive();
       if (this.coupon) await globalThis.BugoblinShop.coupon.arrive(this);
+      await globalThis.BugoblinJobs.resume(this, visit?.responseStatus);
       if (this.claim) await this.judged(visit?.responseStatus);
       if (this.kept) await globalThis.BugoblinForms.saved.arrive(this, visit?.responseStatus);
       if (this.sought) { await sleep(300); search.arrive(this); }

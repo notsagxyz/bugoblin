@@ -147,6 +147,12 @@ globalThis.BugoblinProbes ??= (() => {
     const found = text.match(new RegExp(`(?:max(?:imum|imo)?|up to|at most|no more than|limit(?:ed to)?|hasta|maximo)\\D{0,12}(\\d{1,4}) ?${LETTERS}`, "i")) ?? text.match(new RegExp(`(\\d{1,4}) ?${LETTERS} ?(?:max|or less|or fewer|limit|left|remaining|como max)`, "i")) ?? text.match(/(?:^|\s)\d{1,4} ?\/ ?(\d{2,4})(?:\s|$)/);
     return found ? Number(found[1]) : null;
   }
+  // "at least 8 characters", "8+ characters"
+  function shortest(text) {
+    text = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const found = text.match(/(?:min(?:imum|imo)?|at least|al menos|no less than)\D{0,12}(\d{1,2}) ?(?:characters|chars|letters|caracteres|zeichen)/i) ?? text.match(/(\d{1,2}) ?(?:\+ ?(?:characters|chars|caracteres)|(?:characters|chars|caracteres) ?(?:or more|min|o mas|minimo))/i);
+    return found ? Number(found[1]) : null;
+  }
   const range = ({ min, max }) => min && max ? `accepts ${min} to ${max}` : min ? `starts at ${min}` : `stops at ${max}`;
   const IS = { email: "asks for an email", tel: "asks for a phone number", url: "asks for a web address", date: "asks for a date" };
   // one value the field should turn down: of the wrong kind, missing or far too long
@@ -154,6 +160,8 @@ globalThis.BugoblinProbes ??= (() => {
     const kind = meaning(f), name = { email: "an email", tel: "a phone number" }[kind];
     if (how === "missing") return must ? { value: "", rule: "is required", took: "nothing" } : null;
     if (how === "wrong") {
+      const few = f.type === "password" && !(f.minLength > 0) ? shortest(note) : null;
+      if (few > 3 && few < 20) return { value: "Go1!in9xR#k2Lw8$vQz".slice(0, few - 1), rule: `asks for at least ${few} characters`, took: `${few - 1}` };
       const lo = isNumeric(f) ? limit(f.min) : null, hi = isNumeric(f) ? limit(f.max) : null, by = limit(f.step) || 1;
       if (lo !== null || hi !== null) return { value: plain(hi !== null ? hi + by : lo - by), rule: range(f), numeric: true };
       if (kind === "date") return f.type === "text" ? { value: asDate(f, "2030-02-31"), rule: IS.date, took: "31 February" } : null;
@@ -278,5 +286,5 @@ globalThis.BugoblinProbes ??= (() => {
     return found.slice(0, 4);
   }
 
-  return { strangeAddresses, XSS, PASSWORD: SANE.password, SQL, addsUp, files, fits, goodFile, praises, regrets, objects, clashes, meaning, misfit, stated, limitKey, hintOf, dated, side, asDate, drift, waits, isNumeric, strange, sane, brokenRule, garbage, negativeMoney, complains, mentions };
+  return { strangeAddresses, XSS, PASSWORD: SANE.password, SQL, addsUp, files, fits, goodFile, praises, regrets, objects, clashes, meaning, misfit, stated, shortest, limitKey, hintOf, dated, side, asDate, drift, waits, isNumeric, strange, sane, brokenRule, garbage, negativeMoney, complains, mentions };
 })();

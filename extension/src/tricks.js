@@ -5,6 +5,7 @@ globalThis.BugoblinTricks ??= (() => {
   const { clash, saved, odd, single, tabs } = globalThis.BugoblinForms;
   const { cart, coupon, comma } = globalThis.BugoblinShop;
   const { search } = globalThis.BugoblinLists;
+  const { edit, save, whole, drop, door, minus } = globalThis.BugoblinJobs;
 
   const arm = (detail) => document.dispatchEvent(new CustomEvent("bugoblin:arm", { detail: JSON.stringify(detail) }));
   // the same button may say something else by now
@@ -314,5 +315,5 @@ globalThis.BugoblinTricks ??= (() => {
     }
   };
 
-  return [clash, odd, saved, back, search, cart, coupon, comma, single, failing("error"), slow, tabs, upload, race, failing("offline"), failing("expired"), address, full, reload, drag];
+  return [whole, clash, odd, saved, door, edit, drop, save, back, minus, search, cart, coupon, comma, single, failing("error"), slow, tabs, upload, race, failing("offline"), failing("expired"), address, full, reload, drag];
 })();

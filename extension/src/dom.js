@@ -208,7 +208,7 @@ globalThis.BugoblinDom ??= (() => {
     }
     return null;
   }
-  const texts = (el) => el.innerText.split("\n").map((t) => t.trim()).filter(Boolean);
+  const texts = (el) => el.innerText.split(/[\n\t]/).map((t) => t.trim()).filter(Boolean);
   // a form is known by its title or its first field: the rest of its words change with every answer
   function titled({ node, alike }) {
     if (!node.matches("form")) return null;

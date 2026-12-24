@@ -33,7 +33,70 @@ const hiring = `<style>.star::after{content:" *"}.group{margin:8px 0}.pick{displ
       for (const i of document.querySelectorAll("i")) i.onclick = () => { i.classList.toggle("on"); i.parentElement.style.outline = i.matches(".on") ? "2px solid #06c" : ""; i.closest(".group").classList.toggle("open"); };
     </script>`;
 
+const office = (bad) => `
+    <h1>People</h1><p id="count"></p><p><label>Search people <input id="look"></label> <button id="add">New person</button></p>
+    <table><tbody id="list"></tbody></table>
+    <form id="panel" hidden novalidate><h2>Person</h2><label>Name <input name="name" maxlength="60"></label><label>Desk <input name="desk" maxlength="60"></label><p id="oops" role="alert"></p><button>Save</button> <button type="button" id="cancel">Cancel</button></form><p id="told" role="status"></p>
+    <style>#panel:not([hidden]) { display: grid; gap: 8px; max-width: 300px } button, input { min-height: 32px } td { padding: 6px; overflow-wrap: anywhere } td button { min-width: 60px }</style>
+    <script>
+      let all = JSON.parse(localStorage.people || "null") || [["Olivia Hart", "Window two"], ["Bruno Diaz", "Corner desk"], ["Marta Kowal", "Kitchen side"], ["Adam Birch", "Front door"]].map(([name, desk], id) => ({ id, name, desk }));
+      const first = all.length; let now = null;
+      const keep = () => localStorage.people = JSON.stringify(all), seen = () => all.filter((p) => p.name.toLowerCase().includes(look.value.trim().toLowerCase()));
+      const draw = () => {
+        count.textContent = (${bad} ? first : all.length) + " people"; list.replaceChildren();
+        for (const [i, p] of seen().entries()) {
+          const row = list.insertRow(); row.insertCell().textContent = p.name; row.insertCell().textContent = p.desk;
+          for (const [name, go] of [["Edit", open], ["Delete", drop]]) { const b = document.createElement("button"); b.textContent = name; b.onclick = () => go(${bad} ? all[i] : p); row.insertCell().append(b); }
+        }
+      };
+      const open = (p) => { now = p; oops.textContent = ""; if (p || !${bad}) { panel.elements.name.value = p?.name ?? ""; panel.desk.value = p?.desk ?? ""; } panel.hidden = false; };
+      const drop = (p) => { all = all.filter((o) => o !== p); keep(); draw(); told.textContent = "Person removed"; };
+      look.oninput = draw; add.onclick = () => open(null);
+      cancel.onclick = () => { if (${bad} && now) { now.name = panel.elements.name.value; draw(); } panel.hidden = true; };
+      panel.onsubmit = (e) => { e.preventDefault(); const name = panel.elements.name.value.trim(), desk = panel.desk.value.trim(); if (!name || !desk) return oops.textContent = "Name and desk are required"; if (now) Object.assign(now, { name, desk }); else all.push({ id: Date.now(), name, desk }); keep(); draw(); panel.hidden = true; told.textContent = "Person saved"; };
+      draw();
+    </script>`;
+const account = (bad) => `
+    <h1>Shop settings</h1><form id="shop"><label>Contact <input name="contact" required maxlength="60"></label><label>Postcode <input name="postcode" maxlength="10"></label><label>Delivery fee <input name="fee" type="number" min="0" max="500" step="0.01" required></label><label>Language <select name="language"><option>English<option>Spanish<option>French</select></label><label><input type="checkbox" name="listed"> Show my shop in the list</label><button>Save changes</button></form><p id="told" role="status"></p>
+    <style>#shop { display: grid; gap: 10px; max-width: 320px } button, input, select { min-height: 32px }</style>
+    <script>
+      const old = JSON.parse(localStorage.shop || "null") || { contact: "Ana Ruiz", postcode: "02139", fee: "4.5", language: "English", listed: false };
+      for (const k of ["contact", "postcode", "fee", "language"]) shop[k].value = old[k]; shop.listed.checked = old.listed;
+      shop.onsubmit = (e) => { e.preventDefault(); const next = { ...Object.fromEntries(new FormData(shop)), listed: shop.listed.checked }; if (!next.contact.trim() || shop.fee.validity.stepMismatch) return told.textContent = "Check the contact and the fee";
+        if (${bad}) Object.assign(next, { contact: next.contact.replace(/&/g, "&amp;").replace(/'/g, "&#39;"), postcode: String(Number(next.postcode) || next.postcode), fee: String(parseInt(next.fee)), language: old.language, listed: old.listed });
+        localStorage.shop = JSON.stringify(next); told.textContent = "Changes saved"; };
+    </script>`;
+const door = (bad) => `
+    <div id="out"><h1>Studio</h1><form id="enter" novalidate><label>Email <input name="email" type="email" maxlength="80"></label><label>Password <input name="password" type="password" maxlength="80"></label><button>Log in</button></form><p id="no" role="alert"></p>
+    <h2>New here?</h2><form id="join" novalidate><label>Your email <input name="email" type="email" maxlength="80"></label><label for="fresh">New password</label><input id="fresh" name="password" type="password" maxlength="80" aria-describedby="rule"><small id="rule">At least 8 characters</small><button>Create account</button></form><p id="news" role="status"></p></div>
+    <div id="in" hidden><h1>Dashboard</h1><p>Welcome back</p><button id="bye">Log out</button></div>
+    <style>form { display: grid; gap: 8px; max-width: 300px } button, input { min-height: 32px } [hidden] { display: none }</style>
+    <script>
+      const mail = (v) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(v), show = (yes) => { document.getElementById("in").hidden = !yes; out.hidden = yes; };
+      enter.onsubmit = (e) => { e.preventDefault(); const { email, password } = Object.fromEntries(new FormData(enter)); if (!mail(email) || !password.trim()) return no.textContent = "Enter your email and password"; if (!${bad}) return no.textContent = "Wrong email or password"; no.textContent = ""; show(true); };
+      bye.onclick = () => show(false);
+      join.onsubmit = (e) => { e.preventDefault(); const { email, password } = Object.fromEntries(new FormData(join)); news.textContent = !mail(email) ? "Enter a valid email" : !password.trim() || (!${bad} && password.length < 8) ? "The password needs at least 8 characters" : "Account created"; };
+    </script>`;
+const lamps = (bad) => `
+    <h1>Lamps</h1><div id="shelf"></div><h2>Your basket</h2><ul id="basket"></ul><p id="none">Nothing yet</p>
+    <style>#shelf > div, li { border: 1px solid #999; padding: 8px; margin: 8px 0 } button, a { display: inline-block; min-height: 32px; min-width: 44px } ul { padding: 0; list-style: none }</style>
+    <script>
+      const goods = [["Paper lantern", "12.25"], ["Desk lamp", "39.50"], ["Moon lamp", "24.00"], ["Floor lamp", "89.00"]], have = JSON.parse(sessionStorage.lamps || '{"1":2}');
+      shelf.innerHTML = goods.map(([name, price], i) => '<div><h3>' + name + '</h3><p>$' + price + '</p><a href="/${bad ? "" : "careful-"}lamps-item?id=' + i + '">See ' + name + '</a></div>').join("");
+      const draw = () => { sessionStorage.lamps = JSON.stringify(have); none.hidden = Object.keys(have).length > 0; basket.replaceChildren(...Object.entries(have).map(([i, n]) => { const li = document.createElement("li"); li.innerHTML = '<a href="/${bad ? "" : "careful-"}lamps-item?id=' + i + '">' + goods[i][0] + '</a> <b>$' + (goods[i][1] * n).toFixed(2) + '</b> <button aria-label="One less">-</button> <span>' + n + '</span> <button aria-label="One more">+</button>'; const [less, more] = li.querySelectorAll("button"); less.onclick = () => { have[i]--; if (!${bad} && have[i] < 1) delete have[i]; draw(); }; more.onclick = () => { have[i]++; draw(); }; return li; })); };
+      draw();
+    </script>`;
+const lamp = (bad) => `<main id="lamp"></main><a href="/${bad ? "" : "careful-"}lamps">Back to the lamps</a><script>const found = [["Paper lantern", "12.25"], ["Desk lamp", "39.50"], ["Moon lamp", "24.00"], ["Floor lamp", "89.00"]][new URLSearchParams(location.search).get("id")]; lamp.innerHTML = found ? "<h1>" + found[0] + "</h1><p>$" + (found[1] * ${bad ? 1.1 : 1}).toFixed(2) + "</p><p>Orders over</p><p>$50.00</p><p>ship free</p>" : "<h1>We don't have that lamp</h1>";</script>`;
+
 export const pages = {
+  office: office(true),
+  "careful-office": office(false),
+  account: account(true),
+  "careful-account": account(false),
+  door: door(true),
+  "careful-door": door(false),
+  lamps: lamps(true),
+  "careful-lamps": lamps(false),
   broken: `
     <form id="book" novalidate><label>Seats <input name="seats" type="number" min="1" max="8" value="2"></label><label>Guest <input name="guest" required></label><button>Book</button></form>
     <p><input id="hours" type="number" aria-label="Hours"><button id="quote">Get quote</button> <output id="price"></output></p>
@@ -450,7 +513,7 @@ export const pages = {
       say(stay, booked, () => !stay.checkin.value || !stay.checkout.value ? "Both days are required" : new Date(stay.checkout.value) <= new Date(stay.checkin.value) ? "Check out must be after check in" : null);
       open(stay.checkin); open(stay.checkout);
       join.oninput = () => { join.querySelector("button").disabled = !join.pass.value.trim() || join.pass.value !== join.pass2.value; };
-      join.onsubmit = (e) => { e.preventDefault(); if (join.busy) return; join.busy = true; joined.textContent = ""; send("/ok?join", { password: join.pass.value }).then((r) => { joined.textContent = r.ok ? "Welcome" : "Try again"; }, () => { joined.textContent = "Try again"; }).finally(() => setTimeout(() => { join.busy = false; }, 600)); };
+      join.onsubmit = (e) => { e.preventDefault(); if (join.busy) return; join.busy = true; joined.textContent = "Sending"; send("/ok?join", { password: join.pass.value }).then((r) => { joined.textContent = r.ok ? "Welcome" : "Try again"; }, () => { joined.textContent = "Try again"; }).finally(() => setTimeout(() => { join.busy = false; }, 600)); };
     </script>`,
 
   // names that are only next to their field, stars drawn by the stylesheet, a table, plain text and another language
@@ -515,6 +578,8 @@ export const pages = {
 };
 
 export const deeper = {
+  "lamps-item": lamp(true),
+  "careful-lamps-item": lamp(false),
   "contract-joined": '<h1>Welcome aboard</h1><p>We sent you an email.</p><a href="/contract">Back to the agreements</a>',
   "careful-contract-joined": '<h1>Join</h1><p role="alert">The two emails do not match</p><a href="/careful-contract">Back to the agreements</a>',
   "frame-inside": `<h2>Chat</h2><button id="call">Call me</button><form id="ask"><input name="question" placeholder="Question"><button>Ask</button></form><a href="/no-help">Old help</a>
@@ -528,6 +593,10 @@ export const deeper = {
 };
 
 export const expected = {
+  office: [["item", '" opens "'], ["cancel", '"Cancel" keeps the change'], ["stale", '"New person" opens with'], ["wrong", "after removing one"]],
+  account: [["mangled", '"Contact" comes back as'], ["mangled", '"Postcode" comes back as "2130"'], ["mangled", '"Delivery fee" comes back as "5"'], ["unsaved", '"Language" goes back to "English"'], ["unsaved", "in the list"]],
+  door: [["door", "an account that does not exist"], ["limit", "at least 8 characters"]],
+  lamps: [["limit", "goes below zero"], ["wrong", "in the list and"]],
   cart: [["wrong", "The total stays at"], ["wrong", '"MUGS15" works twice']],
   basket: [["wrong", "taking it away"], ["wrong", "does not exist and still lowers"], ["wrong", '"Asking price" reads 37,25 as'], ["wrong", '"Extra amount" reads 37,25 as 37']],
   session: [["silent", "When the session runs out"], ["slow", "gives no sign"], ["duplicate", "again while it is still sending"]],
